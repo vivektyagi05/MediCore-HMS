@@ -33,6 +33,7 @@ import AdminActivityLog from "../../models/AdminActivityLog.js";
 import { computePaymentAttention } from "../../controllers/admin/paymentAdminController.js";
 import { computeRefundAttention } from "../../controllers/admin/refundAdminController.js";
 import { reconciliationService } from "../../payments/reconciliationService.js";
+import { cached } from "../../utils/shortTtlCache.js";
 
 const PAYMENT_MAX_RETRIES = 3; // mirrors paymentRetryService.js / paymentAdminController.js
 
@@ -45,6 +46,7 @@ const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
 // Razorpay vs covered by wallet balance) — genuinely different numbers
 // from totalAmount, not a relabeling of the same figure.
 export async function buildFinanceOverview() {
+  return cached("finance:overview", 15_000, async () => {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
@@ -124,6 +126,7 @@ export async function buildFinanceOverview() {
     todaysCollection: round2(today.totalAmount),
     todaysCollectionCount: today.count,
   };
+  });
 }
 
 // ─── 2. Financial Health Score ────────────────────────────────────────────
@@ -368,12 +371,14 @@ export async function buildCollections() {
 // repairIncompletePayments() remains the one real, narrowly-scoped repair
 // action, reachable from Finance Operations via a deep link, not
 // duplicated here.
-export async function buildReconciliation() {
+export async function buildReconciliation({ maxBatches, batchSize } = {}) {
+  const cacheKey = maxBatches ? `finance:reconciliation:fast:${maxBatches}:${batchSize || 250}` : "finance:reconciliation:full";
+  return cached(cacheKey, 15_000, async () => {
   const AMOUNT_TOLERANCE = 1; // ₹1 — floating point / rounding tolerance, not a business rule
 
   const [existingReport, incompletePayments, statusRefundMismatch] = await Promise.all([
-    reconciliationService.generateReport(),
-    reconciliationService.findIncompletePayments(),
+    reconciliationService.generateReport({ maxBatches, batchSize }),
+    reconciliationService.findIncompletePayments({ maxBatches, batchSize }),
     Payment.find({
       $or: [
         { status: PAYMENT_STATUS.REFUNDED, $expr: { $lt: ["$refundedAmount", "$totalAmount"] } },
@@ -471,6 +476,7 @@ export async function buildReconciliation() {
     generatedAt: existingReport.generatedAt,
     resolutionNote: "Detection only — no financial record is modified automatically here. 'Captured payments missing invoice or payout' can be safely repaired via the existing Reconciliation Repair action; every other item requires manual resolution in the relevant Payment/Refund/Invoice workspace.",
   };
+  });
 }
 
 // ─── 7. Financial Operations Queue (attention) ────────────────────────────
@@ -478,7 +484,8 @@ export async function buildReconciliation() {
 // (imported, not reimplemented), plus reconciliation issues surfaced as
 // attention items. This is the ONE place Finance decides "needs
 // attention" — never a separately-invented list.
-export async function buildFinanceAttentionQueue() {
+export async function buildFinanceAttentionQueue({ fastSummary = true } = {}) {
+  return cached(`finance:attention:${fastSummary ? "fast" : "full"}`, 15_000, async () => {
   const pendingRefundPaymentIds = await RefundRequest.find({ status: "pending" }).distinct("paymentId");
   const pendingRefundSet = new Set(pendingRefundPaymentIds.map((id) => id.toString()));
 
@@ -498,7 +505,7 @@ export async function buildFinanceAttentionQueue() {
       .select("status failureReason createdAt timeline amount paymentId")
       .limit(100)
       .lean(),
-    buildReconciliation(),
+    buildReconciliation(fastSummary ? { maxBatches: 1, batchSize: 250 } : {}),
   ]);
 
   const paymentItems = attentionPayments.map((payment) => {
@@ -551,6 +558,7 @@ export async function buildFinanceAttentionQueue() {
       reconciliation: reconciliationItems.length,
     },
   };
+  });
 }
 
 // ─── 8. Finance Activity Timeline ─────────────────────────────────────────
@@ -561,7 +569,7 @@ export async function buildFinanceAttentionQueue() {
 // system at capture time, not by an admin decision).
 export async function buildFinanceActivityTimeline({ limit = 40 } = {}) {
   const [activityLogs, recentInvoices] = await Promise.all([
-    AdminActivityLog.find({ resourceType: { $in: ["Payment", "RefundRequest", "DoctorPayout", "Coupon", "Subscription"] } })
+    AdminActivityLog.find({ resourceType: { $in: ["Payment", "RefundRequest", "DoctorPayout", "Coupon"] } })
       .populate("actorId", "name email")
       .sort({ createdAt: -1 })
       .limit(limit)

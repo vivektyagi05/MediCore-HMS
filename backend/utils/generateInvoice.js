@@ -19,21 +19,14 @@ export const generateInvoicePdf = async (invoice) => {
     doc.text(`Issued At: ${new Date(invoice.issuedAt).toLocaleString()}`);
     doc.moveDown();
 
-    const isSubscriptionInvoice = invoice.billingType === "subscription";
-
-    doc.font("Helvetica-Bold").text(isSubscriptionInvoice ? "Billed To" : "Patient");
+    doc.font("Helvetica-Bold").text("Patient");
     doc.font("Helvetica").text(invoice.patient.name);
     doc.text(invoice.patient.email);
     doc.moveDown();
 
-    if (isSubscriptionInvoice) {
-      doc.font("Helvetica-Bold").text("Plan");
-      doc.font("Helvetica").text(invoice.doctor?.specialization || "Subscription");
-    } else {
-      doc.font("Helvetica-Bold").text("Doctor");
-      doc.font("Helvetica").text(`Dr. ${invoice.doctor.name}`);
-      doc.text(invoice.doctor.specialization);
-    }
+    doc.font("Helvetica-Bold").text("Doctor");
+    doc.font("Helvetica").text(`Dr. ${invoice.doctor.name}`);
+    doc.text(invoice.doctor.specialization);
     doc.moveDown(2);
 
     doc.font("Helvetica-Bold").text("Items");

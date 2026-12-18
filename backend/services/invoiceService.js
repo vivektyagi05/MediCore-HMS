@@ -29,57 +29,6 @@ export const calculateInvoiceAmounts = async (baseAmount) => {
   return { subtotal, taxAmount, totalAmount };
 };
 
-// Subscription Intelligence (Phase D4): doctor subscription payments never
-// generated an Invoice before -- only appointment payments did. This reuses
-// the exact same numbering/PDF/GST pipeline so a doctor's subscription
-// billing history has the same real tax-invoice trail as patient invoices.
-export const createSubscriptionInvoiceRecord = async ({ subscription, doctorUser }) => {
-  const existingInvoice = await Invoice.findOne({ subscriptionId: subscription._id });
-  if (existingInvoice) return existingInvoice;
-
-  const taxRatePercent = await getTaxRatePercent();
-  const { subtotal, taxAmount } = await calculateInvoiceAmounts(
-    Number((subscription.amount / (1 + taxRatePercent / 100)).toFixed(2)),
-  );
-
-  const invoice = await Invoice.create({
-    invoiceNumber: invoiceNumber(),
-    subscriptionId: subscription._id,
-    billingType: "subscription",
-    userId: subscription.userId,
-    doctorId: subscription.doctorId,
-    hospital: env.hospital,
-    patient: {
-      name: doctorUser?.name || "Doctor",
-      email: doctorUser?.email || "",
-    },
-    doctor: {
-      name: doctorUser?.name || "",
-      email: doctorUser?.email || "",
-      specialization: subscription.planName,
-    },
-    lineItems: [
-      {
-        description: `${subscription.planName} (${subscription.interval})`,
-        quantity: 1,
-        unitAmount: subtotal,
-        total: subtotal,
-      },
-    ],
-    subtotal,
-    taxAmount,
-    totalAmount: subscription.amount,
-    currency: subscription.currency,
-  });
-
-  const { key: pdfStorageKey } = await generateEnterpriseInvoicePDF(invoice.toJSON());
-  invoice.pdfStorageKey = pdfStorageKey;
-  invoice.downloadUrl = `/api/invoices/${invoice._id}/download`;
-  await invoice.save();
-
-  return invoice;
-};
-
 export const invoiceService = {
   async createInvoice({ payment, appointment }) {
     // Idempotency guard: verifyPayment's post-processing chain can be retried

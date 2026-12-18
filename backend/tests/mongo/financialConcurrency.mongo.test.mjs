@@ -19,11 +19,9 @@ await mongoose.connect(uri);
 const { default: Coupon } = await import("../../models/Coupon.js");
 const { default: Payment } = await import("../../models/Payment.js");
 const { default: Invoice } = await import("../../models/Invoice.js");
-const { default: Subscription } = await import("../../models/Subscription.js");
 const { couponService } = await import("../../payments/couponService.js");
 const { paymentRetryService } = await import("../../payments/paymentRetryService.js");
-const { subscriptionService } = await import("../../payments/subscriptionService.js");
-await Promise.all([Coupon.init(), Payment.init(), Invoice.init(), Subscription.init()]);
+await Promise.all([Coupon.init(), Payment.init(), Invoice.init()]);
 
 const oid = () => new mongoose.Types.ObjectId();
 const results = [];
@@ -67,14 +65,6 @@ await check("F-008 invoice: duplicate paymentId rejected by unique index", async
   const doc = { paymentId, appointmentId: oid(), userId: oid(), doctorId: oid(), hospital: {}, patient: { name: "p" }, doctor: { name: "d" }, lineItems: [], subtotal: 1, totalAmount: 1 };
   await Invoice.create({ ...doc, invoiceNumber: `INV-A-${Date.now()}` });
   await assert.rejects(Invoice.create({ ...doc, invoiceNumber: `INV-B-${Date.now()}` }), (e) => e.code === 11000);
-});
-
-await check("F-001 subscription: 10 concurrent captures activate once and extend the period once", async () => {
-  const sub = await Subscription.create({ userId: oid(), planCode: "doctor_premium_monthly", planName: "x", interval: "monthly", amount: 2999, status: "pending_payment", gatewayOrderId: `o_${Date.now()}`, paymentHistory: [{ kind: "initial", gatewayOrderId: `o_${Date.now()}`, amount: 2999 }] });
-  await Subscription.updateOne({ _id: sub._id }, { $set: { "paymentHistory.0.gatewayOrderId": sub.gatewayOrderId } });
-  const outcomes = await Promise.all(Array.from({ length: 10 }, () => subscriptionService.activateFromCapture({ subscription: sub, gatewayPaymentId: "pay_1", source: "test" })));
-  assert.strictEqual(outcomes.filter((o) => o.activated).length, 1);
-  assert.strictEqual((await Subscription.findById(sub._id)).status, "active");
 });
 
 const { default: DoctorPayout } = await import("../../models/DoctorPayout.js");

@@ -20,7 +20,10 @@ export const listWithdrawalsAdmin = asyncHandler(async (req, res) => {
   const { page, pageSize } = clampPagination(req.query.page, req.query.pageSize);
   const filter = {};
   if (req.query.status) filter.status = req.query.status;
-  if (req.query.doctorId && mongoose.Types.ObjectId.isValid(req.query.doctorId)) filter.doctorId = req.query.doctorId;
+  if (req.query.doctorId !== undefined && req.query.doctorId !== "") {
+    if (!mongoose.Types.ObjectId.isValid(req.query.doctorId)) throw new AppError("Invalid doctorId filter", 400);
+    filter.doctorId = req.query.doctorId;
+  }
 
   const [withdrawals, total] = await Promise.all([
     Withdrawal.find(filter)

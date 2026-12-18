@@ -23,7 +23,7 @@ const walletTransactionSchema = new mongoose.Schema(
     },
     referenceType: {
       type: String,
-      enum: ["payment", "refund", "manual", "subscription", "recharge"],
+      enum: ["payment", "refund", "manual", "recharge"],
       default: "manual",
     },
     referenceId: String,

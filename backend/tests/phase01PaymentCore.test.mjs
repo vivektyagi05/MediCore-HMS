@@ -19,7 +19,6 @@ mongoose.set("bufferCommands", false); // any un-faked DB access fails fast inst
 const { default: Payment } = await import("../models/Payment.js");
 const { default: PaymentAttempt } = await import("../models/PaymentAttempt.js");
 const { default: WebhookEvent } = await import("../models/WebhookEvent.js");
-const { default: Subscription } = await import("../models/Subscription.js");
 const { default: RefundRequest } = await import("../models/RefundRequest.js");
 const { default: Invoice } = await import("../models/Invoice.js");
 const { default: WalletRecharge } = await import("../models/WalletRecharge.js");
@@ -30,7 +29,6 @@ const T = await import("../payments/paymentTransitions.js");
 const { paymentRetryService, buildRetryClaimFilter, MAX_RETRIES } = await import("../payments/paymentRetryService.js");
 const A = await import("../payments/paymentAttemptService.js");
 const W = await import("../payments/webhookHandler.js");
-const { subscriptionService } = await import("../payments/subscriptionService.js");
 const { classifyPaymentRecovery, verifyPayment, findActiveAppointmentPayment } = await import("../controllers/paymentController.js");
 
 const mem = installMemoryModels([
@@ -40,10 +38,9 @@ const mem = installMemoryModels([
   ] },
   { model: PaymentAttempt, unique: [{ fields: ["paymentId", "attemptNumber"] }, { fields: ["gateway", "gatewayOrderId"] }] },
   { model: WebhookEvent, unique: [{ fields: ["eventId"] }] },
-  { model: Subscription },
   { model: RefundRequest },
   { model: Invoice },
-  { model: WalletRecharge }, // Phase 02: the webhook now checks recharge orders before subscriptions
+  { model: WalletRecharge },
 ]);
 
 // ---- fakes at the boundaries -------------------------------------------------
@@ -75,15 +72,10 @@ const defaultPostProcess = async (payment) => {
 let postProcessCalls = 0;
 paymentDeps.postProcess = async (p) => { postProcessCalls += 1; return defaultPostProcess(p); };
 
-const subscriptionCalls = { lookups: [], failed: 0 };
-subscriptionService.findByGatewayOrder = async (orderId) => { subscriptionCalls.lookups.push(orderId); return orderId === "order_sub_1" ? { _id: newId(), amount: 299, currency: "INR", userId: newId() } : null; };
-subscriptionService.markPaymentFailed = async () => { subscriptionCalls.failed += 1; };
-
 // ---- helpers -----------------------------------------------------------------
 const results = [];
 const check = async (name, fn) => {
   mem.reset(); orderSeq = 0; createOrderCalls = 0; createOrderHook = null; orders.clear(); emits.length = 0; postProcessCalls = 0;
-  subscriptionCalls.lookups.length = 0; subscriptionCalls.failed = 0;
   paymentDeps.postProcess = async (p) => { postProcessCalls += 1; return defaultPostProcess(p); };
   try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error }); }
 };
@@ -211,17 +203,11 @@ await check("failure applies once to the current attempt, retries through the ca
   assert.equal(row.stateHistory.filter((h) => h.to === "failed").length, 1, "no misleading duplicate failure history");
   assert.equal(emits.filter((e) => e.type.toLowerCase().includes("failed")).length, 1);
 });
-await check("failure for an unknown order mutates nothing; subscription isolation is preserved", async () => {
+await check("failure for an unknown order mutates nothing", async () => {
   const { payment } = await scenario();
   const unknown = await deliver(failedEvent({ orderId: "order_nope" }));
   assert.equal((await eventRow(unknown.eventId)).outcome, "ignored_unknown_order");
   assert.equal((await fresh(payment._id)).status, "pending");
-  const sub = await deliver(failedEvent({ orderId: "order_sub_1" }));
-  assert.equal((await eventRow(sub.eventId)).outcome, "subscription_failed"); assert.equal(subscriptionCalls.failed, 1);
-  // an appointment order must never be looked up as a subscription
-  const before = subscriptionCalls.lookups.length;
-  await deliver(failedEvent({ orderId: "order_A1" }));
-  assert.equal(subscriptionCalls.lookups.length, before, "appointment order is never classified as a subscription");
 });
 
 // ================================ WEBHOOK CAPTURED ============================

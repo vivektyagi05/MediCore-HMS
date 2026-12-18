@@ -42,35 +42,68 @@ export const reconciliationService = {
   },
 
   async checkPayments(payments) {
+    if (!payments?.length) return [];
+    const paymentIds = payments.map((p) => p._id);
+    const [invoices, payouts, ledgers, refunds] = await Promise.all([
+      Invoice.find({ paymentId: { $in: paymentIds } }).select("paymentId").lean(),
+      DoctorPayout.find({ paymentId: { $in: paymentIds } }).select("paymentId").lean(),
+      TransactionLedger.find({
+        paymentId: { $in: paymentIds },
+        status: { $in: ["posted", "pending"] },
+      })
+        .select("paymentId type referenceId")
+        .lean(),
+      RefundRequest.find({ paymentId: { $in: paymentIds }, status: "processed" })
+        .select("paymentId amount gatewayRefundId razorpayRefundId")
+        .lean(),
+    ]);
+
+    const invoiceSet = new Set(invoices.map((d) => String(d.paymentId)));
+    const payoutSet = new Set(payouts.map((d) => String(d.paymentId)));
+    const paymentLedgerSet = new Set(
+      ledgers.filter((l) => l.type === "payment").map((l) => String(l.paymentId)),
+    );
+    const refundLedgerKeys = new Set(
+      ledgers.filter((l) => l.type === "refund" && l.referenceId).map((l) => `${l.paymentId}:${l.referenceId}`),
+    );
+    const refundsByPayment = new Map();
+    for (const r of refunds) {
+      const k = String(r.paymentId);
+      if (!refundsByPayment.has(k)) refundsByPayment.set(k, []);
+      refundsByPayment.get(k).push(r);
+    }
+
     const issues = [];
     for (const payment of payments) {
+      const pid = String(payment._id);
       if (!payment.razorpayOrderId) issues.push({ type: "missing_gateway_order", paymentId: payment._id });
       if (payment.status === "captured" || payment.status === "completed") {
         if (!payment.paymentId) issues.push({ type: "missing_capture_reference", paymentId: payment._id });
-        const [invoice, payout, ledger] = await Promise.all([
-          Invoice.findOne({ paymentId: payment._id }).lean(),
-          DoctorPayout.findOne({ paymentId: payment._id }).lean(),
-          TransactionLedger.findOne({ paymentId: payment._id, type: "payment", status: { $in: ["posted", "pending"] } }).lean(),
-        ]);
-        if (!invoice) issues.push({ type: "captured_missing_invoice", paymentId: payment._id });
-        if (!payout) issues.push({ type: "captured_missing_payout", paymentId: payment._id });
-        if (!ledger) issues.push({ type: "captured_missing_ledger", paymentId: payment._id });
+        if (!invoiceSet.has(pid)) issues.push({ type: "captured_missing_invoice", paymentId: payment._id });
+        if (!payoutSet.has(pid)) issues.push({ type: "captured_missing_payout", paymentId: payment._id });
+        if (!paymentLedgerSet.has(pid)) issues.push({ type: "captured_missing_ledger", paymentId: payment._id });
       }
       if (Number(payment.refundedAmount || 0) > Number(payment.totalAmount || 0)) {
         issues.push({ type: "refund_exceeds_payment", paymentId: payment._id });
       }
       if (payment.refundStatus !== "none") {
-        const refunds = await RefundRequest.find({ paymentId: payment._id, status: "processed" }).lean();
-        const processedRefundTotal = refunds.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);
+        const payRefunds = refundsByPayment.get(pid) || [];
+        const processedRefundTotal = payRefunds.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);
         if (Math.abs(processedRefundTotal - Number(payment.refundedAmount || 0)) > 0.01) {
-          issues.push({ type: "refund_amount_mismatch", paymentId: payment._id, paymentRefundedAmount: payment.refundedAmount, processedRefundTotal });
+          issues.push({
+            type: "refund_amount_mismatch",
+            paymentId: payment._id,
+            paymentRefundedAmount: payment.refundedAmount,
+            processedRefundTotal,
+          });
         }
-        for (const refund of refunds) {
-          if (!refund.gatewayRefundId && !refund.razorpayRefundId) {
+        for (const refund of payRefunds) {
+          const refKey = refund.gatewayRefundId || refund.razorpayRefundId;
+          if (!refKey) {
             issues.push({ type: "processed_refund_missing_gateway_reference", refundRequestId: refund._id });
+          } else if (!refundLedgerKeys.has(`${pid}:${refKey}`)) {
+            issues.push({ type: "refund_missing_ledger", refundRequestId: refund._id });
           }
-          const refundLedger = await TransactionLedger.findOne({ paymentId: payment._id, type: "refund", referenceId: refund.gatewayRefundId || refund.razorpayRefundId }).lean();
-          if (!refundLedger) issues.push({ type: "refund_missing_ledger", refundRequestId: refund._id });
         }
       }
       if (payment.reconciliationState === "required" || payment.paymentState === "reconciliation_required") {
@@ -84,19 +117,42 @@ export const reconciliationService = {
   // finished the post-processing chain (verifyPayment's downstream steps
   // failed after capture — see completePaymentPostProcessing). Detected by
   // absence of an Invoice or DoctorPayout for a captured payment.
-  async findIncompletePayments() {
+  async findIncompletePayments({ afterId, batchSize, maxBatches } = {}) {
     const incomplete = [];
-    await forEachPaymentBatch({ status: "captured" }, {}, async (capturedPayments) => {
-    for (const payment of capturedPayments) {
-      const [invoice, payout, ledger] = await Promise.all([
-        Invoice.findOne({ paymentId: payment._id }).lean(),
-        DoctorPayout.findOne({ paymentId: payment._id }).lean(),
-        TransactionLedger.findOne({ paymentId: payment._id, type: "payment", status: { $in: ["posted", "pending"] } }).lean(),
+    await forEachPaymentBatch({ status: "captured" }, { afterId, batchSize, maxBatches }, async (capturedPayments) => {
+      if (!capturedPayments.length) return;
+      const ids = capturedPayments.map((p) => p._id);
+      const [invoices, payouts, ledgers] = await Promise.all([
+        Invoice.find({ paymentId: { $in: ids } }).select("paymentId").lean(),
+        DoctorPayout.find({ paymentId: { $in: ids } }).select("paymentId").lean(),
+        TransactionLedger.find({
+          paymentId: { $in: ids },
+          type: "payment",
+          status: { $in: ["posted", "pending"] },
+        })
+          .select("paymentId")
+          .lean(),
       ]);
-      if (!invoice || !payout || !ledger || payment.postProcessingState !== "complete") {
-        incomplete.push({ paymentId: payment._id, missingInvoice: !invoice, missingPayout: !payout, missingLedger: !ledger, postProcessingIncomplete: payment.postProcessingState !== "complete" });
+      const invoiceSet = new Set(invoices.map((d) => String(d.paymentId)));
+      const payoutSet = new Set(payouts.map((d) => String(d.paymentId)));
+      const ledgerSet = new Set(ledgers.map((d) => String(d.paymentId)));
+
+      for (const payment of capturedPayments) {
+        const pid = String(payment._id);
+        const missingInvoice = !invoiceSet.has(pid);
+        const missingPayout = !payoutSet.has(pid);
+        const missingLedger = !ledgerSet.has(pid);
+        const postProcessingIncomplete = payment.postProcessingState !== "complete";
+        if (missingInvoice || missingPayout || missingLedger || postProcessingIncomplete) {
+          incomplete.push({
+            paymentId: payment._id,
+            missingInvoice,
+            missingPayout,
+            missingLedger,
+            postProcessingIncomplete,
+          });
+        }
       }
-    }
     });
     return incomplete;
   },

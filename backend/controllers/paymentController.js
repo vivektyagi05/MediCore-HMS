@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 import Appointment from "../models/Appointment.js";
 import Coupon from "../models/Coupon.js";
 import Payment, { PAYMENT_STATUS } from "../models/Payment.js";
-import Subscription from "../models/Subscription.js";
 import TransactionLedger from "../models/TransactionLedger.js";
 import Wallet from "../models/Wallet.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -1202,16 +1201,7 @@ export const getPayments = asyncHandler(async (req, res) => {
 });
 
 export const getFinancialSummary = asyncHandler(async (_req, res) => {
-  // BUGFIX: this was `[summary, [walletSummary], [subscriptionSummary]]` —
-  // inconsistent destructuring where only the last two aggregation results
-  // were unwrapped to their first element. `summary` stayed as the raw
-  // aggregate() result ARRAY, so `data.totalEarnings` read undefined (arrays
-  // don't have that property, only `data[0].totalEarnings` would), and
-  // JSON.stringify on the response silently dropped every property this
-  // function later attached (walletBalances, recurringRevenue,
-  // activeSubscriptions, successRatio) since those are non-index properties
-  // on an array. Confirmed by reproducing the exact pattern in isolation.
-  const [[summary], [walletSummary], [subscriptionSummary]] = await Promise.all([
+  const [[summary], [walletSummary]] = await Promise.all([
     Payment.aggregate([
     {
       $group: {
@@ -1231,19 +1221,6 @@ export const getFinancialSummary = asyncHandler(async (_req, res) => {
     },
     ]),
     Wallet.aggregate([{ $group: { _id: null, walletBalances: { $sum: "$balance" } } }]),
-    Subscription.aggregate([
-      {
-        $group: {
-          _id: null,
-          recurringRevenue: {
-            $sum: { $cond: [{ $eq: ["$status", "active"] }, "$amount", 0] },
-          },
-          activeSubscriptions: {
-            $sum: { $cond: [{ $eq: ["$status", "active"] }, 1, 0] },
-          },
-        },
-      },
-    ]),
   ]);
 
   const data = summary || {
@@ -1254,8 +1231,6 @@ export const getFinancialSummary = asyncHandler(async (_req, res) => {
     totalPayments: 0,
   };
   data.walletBalances = walletSummary?.walletBalances || 0;
-  data.recurringRevenue = subscriptionSummary?.recurringRevenue || 0;
-  data.activeSubscriptions = subscriptionSummary?.activeSubscriptions || 0;
   data.successRatio = data.totalPayments
     ? Number(((data.capturedPayments / data.totalPayments) * 100).toFixed(2))
     : 0;

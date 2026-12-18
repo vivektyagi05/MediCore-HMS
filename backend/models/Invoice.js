@@ -8,38 +8,21 @@ const invoiceSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
-    // Subscription Intelligence (Phase D4, additive): subscription invoices
-    // have no linked Payment document today (subscriptions are activated
-    // directly, not via the Razorpay payment-capture flow appointments use),
-    // so this is no longer schema-required. The real either/or requirement
-    // (a consultation invoice needs paymentId+appointmentId; a subscription
-    // invoice needs subscriptionId) is enforced by the pre-validate hook
-    // below instead of a blanket `required: true` that would block
-    // subscription invoices entirely.
     paymentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Payment",
+      required: true,
       index: true,
     },
-    // Subscription Intelligence (Phase D4, additive): an invoice is either
-    // for a consultation payment (appointmentId set, subscriptionId null) or
-    // a doctor subscription payment (subscriptionId set, appointmentId
-    // null). appointmentId is no longer required so subscription invoices
-    // don't need a fabricated appointment reference -- every pre-existing
-    // invoice already has appointmentId populated and is unaffected.
     appointmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Appointment",
-      index: true,
-    },
-    subscriptionId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Subscription",
+      required: true,
       index: true,
     },
     billingType: {
       type: String,
-      enum: ["consultation", "subscription"],
+      enum: ["consultation"],
       default: "consultation",
       index: true,
     },
@@ -104,6 +87,9 @@ const invoiceSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+    organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
+    hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
+    facilityId: { type: mongoose.Schema.Types.ObjectId, ref: "Facility", default: null },
     status: {
       type: String,
       enum: ["issued", "void"],
@@ -126,25 +112,14 @@ const invoiceSchema = new mongoose.Schema(
   },
 );
 
-// Subscription Intelligence (Phase D4): schema-level required:true on
-// paymentId/appointmentId would make subscription invoices impossible (they
-// have neither), so the real requirement is enforced here instead: every
-// invoice must be identifiable as either a consultation invoice (payment +
-// appointment) or a subscription invoice (subscriptionId), never neither.
 invoiceSchema.pre("validate", function enforceInvoiceLinkage() {
   // Mongoose 9: no `next` callback; throw to fail validation.
-  const hasConsultationLink = Boolean(this.paymentId && this.appointmentId);
-  const hasSubscriptionLink = Boolean(this.subscriptionId);
-  if (!hasConsultationLink && !hasSubscriptionLink) {
-    throw new Error("Invoice must reference either a payment+appointment or a subscription");
+  if (!this.paymentId || !this.appointmentId) {
+    throw new Error("Invoice must reference both a payment and an appointment");
   }
 });
 
-// F-008: one invoice per payment, enforced by the database. Partial so invoices
-// without a payment (legacy/subscription-without-payment) are unaffected.
-// Named so it coexists with the older non-unique paymentId_1 index. If legacy
-// duplicates exist the index build fails; run `npm run migrate:invoice-uniqueness`
-// which reports duplicates and refuses to build the index until they are resolved.
+// F-008: one invoice per payment, enforced by the database.
 invoiceSchema.index(
   { paymentId: 1 },
   { unique: true, name: "uniq_invoice_payment", partialFilterExpression: { paymentId: { $type: "objectId" } } },

@@ -5,7 +5,6 @@ import { classifyClaimFailure, buildClaimFilter } from "../payments/couponServic
 import { buildRetryClaimFilter, MAX_RETRIES, RETRY_LEASE_MS } from "../payments/paymentRetryService.js";
 import { buildCursorFilter } from "../payments/reconciliationService.js";
 import { planOutOfBandRefund } from "../payments/outOfBandRefund.js";
-import { computeNextPeriod, hasPaidAccess, ACTIVATABLE_STATES, PAID_ACCESS_STATES } from "../payments/subscriptionLifecycle.js";
 
 const ok = (name) => console.log(`PASS: ${name}`);
 
@@ -46,22 +45,5 @@ assert.strictEqual(planOutOfBandRefund({ payment: { ...pay, status: "failed" }, 
 assert.strictEqual(planOutOfBandRefund({ payment: pay, gatewayRefundId: "r4", providerAmountPaise: 10.5 }).reason, "invalid_provider_amount");
 assert.strictEqual(planOutOfBandRefund({ payment: null, gatewayRefundId: "r5", providerAmountPaise: 100 }).action, "unknown_payment");
 ok("out-of-band refund: finalize only when safe, never overshoot, dedupe by provider id");
-
-// ---- F-001 / F-023 subscription lifecycle
-const end = new Date("2026-11-01T00:00:00Z");
-const initial = computeNextPeriod({ interval: "monthly", now, isRenewal: false });
-assert.strictEqual(initial.periodStart.getTime(), now.getTime());
-const renewal = computeNextPeriod({ interval: "monthly", currentPeriodEnd: end, now, isRenewal: true });
-assert.strictEqual(renewal.periodStart.getTime(), end.getTime(), "renewal extends from end of paid period");
-const lapsed = computeNextPeriod({ interval: "yearly", currentPeriodEnd: new Date("2026-01-01"), now, isRenewal: true });
-assert.strictEqual(lapsed.periodStart.getTime(), now.getTime(), "lapsed renewal starts now, no back-dating");
-assert.strictEqual(hasPaidAccess({ status: "pending_payment" }, now), false);
-assert.strictEqual(hasPaidAccess({ status: "payment_failed" }, now), false);
-assert.strictEqual(hasPaidAccess({ status: "renewal_pending", currentPeriodEnd: end }, now), true);
-assert.strictEqual(hasPaidAccess({ status: "renewal_pending", currentPeriodEnd: new Date("2026-10-01") }, now), false);
-assert.strictEqual(hasPaidAccess({ status: "active", currentPeriodEnd: end }, now), true);
-assert.ok(!ACTIVATABLE_STATES.includes("active") && !ACTIVATABLE_STATES.includes("cancelled") && !ACTIVATABLE_STATES.includes("expired"), "capture cannot re-activate active/cancelled/expired");
-assert.ok(!PAID_ACCESS_STATES.includes("pending_payment"));
-ok("subscription: unpaid states never carry access; renewal extends only the paid period");
 
 console.log("financialRulesF005F006F007F003F001: all assertions passed");

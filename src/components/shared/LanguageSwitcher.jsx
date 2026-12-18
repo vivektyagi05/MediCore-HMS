@@ -37,8 +37,8 @@ export default function LanguageSwitcher({ compact = false, dark = false }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Select language"
-        className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm transition focus:outline-none ${dark ? "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 focus:ring-4 focus:ring-orange-500/10" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:ring-4 focus:ring-blue-600/10"}`}
+        aria-label={compact ? `${locale.toUpperCase()} — Select language` : `${current.nativeLabel} — Select language`}
+        className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm transition focus:outline-none ${dark ? "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 focus:ring-4 focus:ring-[#35c4c0]/20" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:ring-4 focus:ring-[#3a5ba0]/15"}`}
       >
         <Globe size={14} className={dark ? "text-slate-600" : "text-slate-400"} />
         {compact ? (

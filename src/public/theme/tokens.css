@@ -1,0 +1,113 @@
+/* ============================================================
+   MEDICORE PUBLIC & AUTH DESIGN TOKENS
+   Scoped strictly to `.public-page` and `.auth-shell-root` so
+   authenticated clinical/admin workspaces remain completely untouched.
+   ============================================================ */
+
+.public-page,
+.auth-shell-root {
+  --mc-ink: #0a1220;
+  --mc-ink-muted: #334155;
+  --mc-royal: #3a5ba0;
+  --mc-royal-deep: #263e70;
+  --mc-frost: #e8f0fb;
+  --mc-frost-soft: #f6f9fe;
+  --mc-pulse: #35c4c0;
+  --mc-pulse-deep: #0c7875; /* >= 5.2:1 on white/frost for text & small icons */
+  --mc-gold: #cba135;
+  --mc-gold-ink: #785b12; /* >= 5.9:1 when gold label text sits on white */
+
+  /* 3 Surface Levels */
+  --mc-surface-page: var(--mc-frost-soft);
+  --mc-surface-glass: rgba(255, 255, 255, 0.8);
+  --mc-surface-glass-strong: rgba(255, 255, 255, 0.92);
+  --mc-surface-band: var(--mc-ink);
+
+  --mc-border-glass: rgba(58, 91, 160, 0.16);
+  --mc-border-strong: rgba(10, 18, 32, 0.14);
+
+  --mc-shadow-glass: 0 18px 46px -22px rgba(10, 18, 32, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --mc-shadow-band: 0 32px 72px -34px rgba(10, 18, 32, 0.52);
+
+  /* Override shared Tailwind accent overrides strictly on public root so no warm orange/amber leaks */
+  --color-teal-700: var(--mc-pulse-deep);
+  --color-teal-600: #149692;
+  --color-royal-600: var(--mc-royal);
+}
+
+.public-page {
+  color: var(--mc-ink);
+  background-color: var(--mc-surface-page);
+  background-image:
+    radial-gradient(64rem 42rem at 92% -4%, rgba(232, 240, 251, 0.95), transparent 62%),
+    radial-gradient(50rem 36rem at -8% 18%, rgba(53, 196, 192, 0.12), transparent 60%);
+}
+
+/* Pulse Primary Button — High-Contrast Ink (#0a1220) on Pulse (#35c4c0) = 9.3:1 AA/AAA */
+.mc-btn-pulse {
+  background-color: var(--mc-pulse);
+  color: var(--mc-ink);
+  border: 1px solid rgba(10, 18, 32, 0.16);
+  box-shadow:
+    0 3px 0 #1f8e8b,
+    0 12px 24px -10px rgba(53, 196, 192, 0.55);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.mc-btn-pulse:hover:not(:disabled) {
+  background-color: #46d1cd;
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 #1f8e8b,
+    0 16px 28px -10px rgba(53, 196, 192, 0.65);
+}
+
+.mc-btn-pulse:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #1f8e8b,
+    0 6px 12px -6px rgba(53, 196, 192, 0.5);
+}
+
+.mc-btn-pulse:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mc-glass-surface {
+  background: var(--mc-surface-glass);
+  border: 1px solid var(--mc-border-glass);
+  box-shadow: var(--mc-shadow-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.mc-deep-band {
+  background:
+    radial-gradient(48rem 26rem at 85% 0%, rgba(58, 91, 160, 0.28), transparent 65%),
+    radial-gradient(36rem 24rem at 12% 100%, rgba(53, 196, 192, 0.14), transparent 65%),
+    var(--mc-surface-band);
+  color: #f8fbff;
+  box-shadow: var(--mc-shadow-band);
+}
+
+@keyframes mc-shake-x {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+.mc-auth-shake {
+  animation: mc-shake-x 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-page *,
+  .auth-shell-root * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

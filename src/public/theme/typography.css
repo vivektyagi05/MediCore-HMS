@@ -1,0 +1,55 @@
+/* Self-hosted Anek Latin + Anek Devanagari (supports English, Hindi & Hinglish with zero third-party font requests) */
+@import "@fontsource/anek-latin/400.css";
+@import "@fontsource/anek-latin/500.css";
+@import "@fontsource/anek-latin/600.css";
+@import "@fontsource/anek-latin/700.css";
+@import "@fontsource/anek-latin/800.css";
+@import "@fontsource/anek-devanagari/400.css";
+@import "@fontsource/anek-devanagari/500.css";
+@import "@fontsource/anek-devanagari/600.css";
+@import "@fontsource/anek-devanagari/700.css";
+@import "@fontsource/anek-devanagari/800.css";
+
+.public-page,
+.auth-shell-root {
+  font-family:
+    "Anek Latin",
+    "Anek Devanagari",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+.mc-type-display {
+  font-size: clamp(2.25rem, 4.4vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 800;
+}
+
+.mc-type-h2 {
+  font-size: clamp(1.75rem, 2.8vw, 2.625rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+}
+
+.mc-type-h3 {
+  font-size: clamp(1.2rem, 1.5vw, 1.45rem);
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+.mc-type-body-lg {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  font-weight: 400;
+}
+
+.mc-type-body {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  font-weight: 400;
+}

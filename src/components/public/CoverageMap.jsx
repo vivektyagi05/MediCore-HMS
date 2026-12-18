@@ -83,10 +83,10 @@ export default function CoverageMap({ coverage, selectedState = "", selectedDist
     const active = selected && name.toLowerCase() === selected;
     const hasCoverage = Boolean(item?.doctorCount);
     return {
-      color: active ? "#c2410c" : "#cbd5e1",
+      color: active ? "#0f766e" : "#cbd5e1",
       weight: active ? 2.5 : 1,
-      fillColor: hasCoverage ? "#fed7aa" : "#f8fafc",
-      fillOpacity: active ? 0.95 : hasCoverage ? 0.72 : 0.8,
+      fillColor: hasCoverage ? "#99f6e4" : "#f8fafc",
+      fillOpacity: active ? 0.95 : hasCoverage ? 0.72 : 0.85,
     };
   }, [stateMap, selected]);
 
@@ -150,18 +150,19 @@ export default function CoverageMap({ coverage, selectedState = "", selectedDist
           )}
           {geoError ? (
             <div className="flex min-h-[390px] flex-col items-center justify-center px-6 text-center">
-              <MapPinned className="text-orange-600" size={28} />
+              <MapPinned className="text-teal-700" size={28} />
               <p className="mt-3 text-sm font-black text-slate-900">{t("p12.coverage.mapUnavailable")}</p>
-              <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">{geoError}</p>
+              <p className="mt-1 max-w-sm text-sm leading-6 text-slate-600">{geoError}</p>
               <button type="button" onClick={loadGeoJson} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">
                 <RefreshCw size={14} /> {t("p12.coverage.retry")}
               </button>
             </div>
           ) : (
-            <MapContainer center={[22.5, 79]} zoom={4.6} minZoom={4} maxZoom={7} scrollWheelZoom={false} className="h-[390px] w-full">
+            <MapContainer center={[22.5, 79]} zoom={4.6} minZoom={4} maxZoom={7} scrollWheelZoom={false} className="h-[390px] w-full bg-slate-50">
               <TileLayer
                 attribution='&copy; OpenStreetMap contributors'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                eventHandlers={{ tileerror: (e) => { if (e?.tile?.remove) e.tile.remove(); } }}
               />
               <MapViewport selectedState={selectedState} />
               {geojson && (
@@ -186,30 +187,30 @@ export default function CoverageMap({ coverage, selectedState = "", selectedDist
 
         <div className="p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-600/10 text-teal-700">
               <MapPinned size={18} />
             </span>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-orange-600">{t("p12.coverage.eyebrow")}</p>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-teal-700">{t("p12.coverage.eyebrow")}</p>
               <h3 className="mt-1 text-xl font-black text-slate-950">{t("p12.coverage.title")}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{t("p12.coverage.description")}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{t("p12.coverage.description")}</p>
             </div>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-2xl font-black text-slate-950">{coverage?.totalDoctors ?? "—"}</p>
-              <p className="mt-1 text-xs font-bold text-slate-500">{t("p12.coverage.publishedDoctors")}</p>
+              <p className="mt-1 text-xs font-bold text-slate-600">{t("p12.coverage.publishedDoctors")}</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-2xl font-black text-slate-950">{coverage?.states?.length ?? "—"}</p>
-              <p className="mt-1 text-xs font-bold text-slate-500">{t("p12.coverage.states")}</p>
+              <p className="mt-1 text-xs font-bold text-slate-600">{t("p12.coverage.states")}</p>
             </div>
           </div>
 
           <label className="mt-5 block">
             <span className="mb-2 block text-sm font-bold text-slate-700">{t("p12.coverage.chooseState")}</span>
-            <select value={selectedState} onChange={(e) => onSelectState(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100">
+            <select value={selectedState} onChange={(e) => onSelectState(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100">
               <option value="">{t("p12.coverage.allStates")}</option>
               {(coverage?.states || []).map((state) => (
                 <option key={state.name} value={state.name}>
@@ -224,7 +225,7 @@ export default function CoverageMap({ coverage, selectedState = "", selectedDist
               <p className="text-sm font-bold text-slate-800">{t("p12.coverage.districts")}</p>
               <div className="mt-3 max-h-36 space-y-1 overflow-y-auto pr-1">
                 {(coverage?.districts || []).filter((item) => normalizedState(item.state) === normalizedState(selectedState)).map((district) => (
-                  <button type="button" key={district.name} onClick={() => onSelectDistrict(district.name)} aria-pressed={selectedDistrict === district.name} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${selectedDistrict === district.name ? "bg-orange-100 text-orange-800" : "bg-slate-50 text-slate-700"}`}>
+                  <button type="button" key={district.name} onClick={() => onSelectDistrict(district.name)} aria-pressed={selectedDistrict === district.name} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${selectedDistrict === district.name ? "bg-teal-100 text-teal-900" : "bg-slate-50 text-slate-700"}`}>
                     <span className="font-semibold">{district.name}</span>
                     <span className="font-black text-slate-900">{district.doctorCount}</span>
                   </button>
@@ -234,17 +235,17 @@ export default function CoverageMap({ coverage, selectedState = "", selectedDist
           )}
 
           {selectedState && (
-            <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4">
+            <div className="mt-4 rounded-2xl border border-teal-200 bg-teal-50 p-4">
               <p className="text-sm font-black text-slate-900">{selectedState}</p>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-slate-700">
                 {stateMap.get(selected.toLowerCase())?.doctorCount ?? 0} {t("p12.coverage.publishedDoctors")}
               </p>
-              <button type="button" onClick={() => onSelectState("")} className="mt-3 text-sm font-black text-orange-700">
+              <button type="button" onClick={() => onSelectState("")} className="mt-3 text-sm font-black text-teal-800 hover:underline">
                 {t("p12.coverage.clearState")}
               </button>
             </div>
           )}
-          <p className="mt-5 text-xs leading-5 text-slate-500">{t("p12.coverage.attribution")}</p>
+          <p className="mt-5 text-xs leading-5 text-slate-600">{t("p12.coverage.attribution")}</p>
         </div>
       </div>
     </div>

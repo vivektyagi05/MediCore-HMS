@@ -145,31 +145,37 @@ export default function SEOMeta({
   return null;
 };
 
-export const buildOrganizationJsonLd = ({ name = "MediCore", url, logo, description, contactPoint, sameAs } = {}) => ({
-  "@type": "Organization",
-  name,
-  ...(url ? { url } : {}),
-  ...(logo ? { logo } : {}),
-  ...(description ? { description } : {}),
-  ...(contactPoint ? { contactPoint } : {}),
-  ...(Array.isArray(sameAs) && sameAs.length ? { sameAs } : {}),
-});
+export const buildOrganizationJsonLd = (input) => {
+  const { name = "MediCore", url, logo, description, contactPoint, sameAs } = input || {};
+  return {
+    "@type": "Organization",
+    name,
+    ...(url ? { url } : {}),
+    ...(logo ? { logo } : {}),
+    ...(description ? { description } : {}),
+    ...(contactPoint ? { contactPoint } : {}),
+    ...(Array.isArray(sameAs) && sameAs.length ? { sameAs } : {}),
+  };
+};
 
-export const buildWebSiteJsonLd = ({ url, searchPath } = {}) => ({
-  "@type": "WebSite",
-  name: "MediCore",
-  ...(url ? { url } : {}),
-  ...(searchPath && url ? {
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${url}${searchPath}{search_term_string}`,
+export const buildWebSiteJsonLd = (input) => {
+  const { url, searchPath } = input || {};
+  return {
+    "@type": "WebSite",
+    name: "MediCore",
+    ...(url ? { url } : {}),
+    ...(searchPath && url ? {
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${url}${searchPath}{search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
       },
-      "query-input": "required name=search_term_string",
-    },
-  } : {}),
-});
+    } : {}),
+  };
+};
 
 export const buildBreadcrumbJsonLd = (items = []) => ({
   "@type": "BreadcrumbList",

@@ -1,0 +1,15 @@
+# Enforce consistent LF line endings across Windows & Linux CI
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.mp4 binary
+*.webm binary
+*.glb binary
+*.gltf binary

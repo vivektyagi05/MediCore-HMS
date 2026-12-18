@@ -23,9 +23,25 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, "Password is required"],
+      required: [function requiredPassword() { return this.authProvider !== "google"; }, "Password is required"],
       minlength: 8,
       select: false,
+    },
+    googleId: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
+    },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
     },
     role: {
       type: String,
@@ -213,6 +229,12 @@ securityVersion: {
         },
       },
     },
+    // Phase 04 — optional primary tenant context for staff & patients (additive, backward-compatible)
+    organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
+    hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
+    facilityId: { type: mongoose.Schema.Types.ObjectId, ref: "Facility", default: null },
+    branchId: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", default: null },
+    departmentId: { type: mongoose.Schema.Types.ObjectId, ref: "Department", default: null },
   },
   {
     timestamps: true,
@@ -227,14 +249,29 @@ securityVersion: {
 );
 
 userSchema.index({ role: 1, isActive: 1 });
+userSchema.index({ createdAt: -1 });
+userSchema.index({ role: 1, createdAt: -1, _id: -1 });
+userSchema.index({ role: 1, isActive: 1, createdAt: -1, _id: -1 });
+userSchema.index({ hospitalId: 1, role: 1, isActive: 1 });
+userSchema.index(
+  { googleId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { googleId: { $type: "string" } },
+    name: "uniq_user_google_id",
+  },
+);
 
 userSchema.pre("save", async function hashPassword() {
-  if (!this.isModified("password")) return;
+  if (!this.isModified("password") || !this.password) return;
 
   this.password = await bcrypt.hash(this.password, env.bcryptSaltRounds);
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidatePassword) {
+  if (!this.password || typeof candidatePassword !== "string") {
+    return Promise.resolve(false);
+  }
   return bcrypt.compare(candidatePassword, this.password);
 };
 

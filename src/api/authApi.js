@@ -4,6 +4,9 @@ export const authApi = {
   login(credentials) {
     return apiClient.post("/auth/login", credentials).then((res) => res.data);
   },
+  googleLogin(payload) {
+    return apiClient.post("/auth/google", payload).then((res) => res.data);
+  },
   register(payload) {
     return apiClient.post("/auth/register", payload).then((res) => res.data);
   },
@@ -31,5 +34,20 @@ export const authApi = {
   // session.
   me() {
     return apiClient.get("/auth/me", { dedupe: false }).then((res) => res.data);
+  },
+  refresh(refreshToken) {
+    return apiClient.post("/auth/refresh", { refreshToken }).then((res) => res.data);
+  },
+  logout() {
+    return apiClient.post("/auth/logout").then((res) => res.data);
+  },
+  logoutAll() {
+    return apiClient.post("/auth/logout-all").then((res) => res.data);
+  },
+  getSessions() {
+    return apiClient.get("/auth/sessions", { dedupe: false }).then((res) => res.data);
+  },
+  revokeSession(sessionId) {
+    return apiClient.delete(`/auth/sessions/${sessionId}`).then((res) => res.data);
   },
 };

@@ -4,10 +4,12 @@ import { authApi } from "../api/authApi";
 const AuthContext = createContext(null);
 
 const TOKEN_KEY = "hms_token";
+const REFRESH_TOKEN_KEY = "hms_refresh_token";
 const USER_KEY = "hms_user";
 
 export const roleDashboardPath = (role) => {
   if (role === "super_admin") return "/admin/dashboard";
+  if (role === "staff") return "/ops/reception";
   if (role === "doctor") {
   const user = JSON.parse(
     localStorage.getItem("hms_user") || "{}"
@@ -47,6 +49,9 @@ export function AuthProvider({ children }) {
 
   const persistSession = useCallback((authPayload) => {
     localStorage.setItem(TOKEN_KEY, authPayload.token);
+    if (authPayload.refreshToken) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, authPayload.refreshToken);
+    }
     localStorage.setItem(USER_KEY, JSON.stringify(authPayload.user));
     setToken(authPayload.token);
     setUser(authPayload.user);
@@ -61,6 +66,18 @@ export function AuthProvider({ children }) {
     [persistSession],
   );
 
+  const googleLogin = useCallback(
+    async (payload) => {
+      const response = await authApi.googleLogin(payload);
+      const loggedInUser = persistSession(response.data);
+      return {
+        user: loggedInUser,
+        isNewUser: Boolean(response.data?.isNewUser),
+      };
+    },
+    [persistSession],
+  );
+
   const register = useCallback(
     async (payload) => {
       const response = await authApi.register(payload);
@@ -70,7 +87,11 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(() => {
+    if (localStorage.getItem(TOKEN_KEY)) {
+      authApi.logout().catch(() => {});
+    }
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setToken(null);
     setUser(null);
@@ -137,6 +158,7 @@ export function AuthProvider({ children }) {
       initializing,
       role: user?.role,
       login,
+      googleLogin,
       register,
       logout,
       refreshUser,
@@ -144,7 +166,7 @@ export function AuthProvider({ children }) {
       isDoctor: user?.role === "doctor",
       isPatient: user?.role === "patient",
     }),
-    [user, token, initializing, login, register, logout, refreshUser],
+    [user, token, initializing, login, googleLogin, register, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

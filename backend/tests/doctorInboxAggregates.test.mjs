@@ -93,8 +93,7 @@ import { resolveCategory, classifyPriority, resolveAction, priorityWeight, PRIOR
   assert.strictEqual(resolveAction({ entityType: "payout", entityId: "po1" }).to, "/doctor/earnings?payoutId=po1");
   assert.strictEqual(resolveAction({ entityType: "DoctorDocument", entityId: "doc1" }).to, "/doctor/documents?documentId=doc1");
   assert.strictEqual(resolveAction({ entityType: "Doctor" }).to, "/doctor/verification");
-  assert.strictEqual(resolveAction({ entityType: "Subscription" }).to, "/doctor/billing");
-  assert.strictEqual(resolveAction({ entityType: "Invoice" }).to, "/doctor/billing");
+  assert.strictEqual(resolveAction({ entityType: "Invoice" }).to, "/doctor/earnings");
   assert.strictEqual(resolveAction({ entityType: "LeaveRequest" }).to, "/doctor/schedule");
   console.log("PASS: self-contained categories resolve their real destination with no extra context needed");
 }

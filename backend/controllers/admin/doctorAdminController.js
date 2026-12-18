@@ -109,12 +109,15 @@ export const listDoctorsAdmin = asyncHandler(async (req, res) => {
   const { sortKey } = resolveDoctorListSort(q.sort);
   const searchTerm = q.search ? containsRegex(q.search) : undefined;
 
-  const [doctors, countResult] = await Promise.all([
-    Doctor.aggregate(buildDoctorListPipeline({ match, searchTerm, sortKey, skip, limit })),
-    Doctor.aggregate(buildDoctorCountPipeline({ match, searchTerm })),
-  ]);
-
-  const total = countResult[0]?.total || 0;
+  const [doctors, total] = searchTerm
+    ? await Promise.all([
+        Doctor.aggregate(buildDoctorListPipeline({ match, searchTerm, sortKey, skip, limit })),
+        Doctor.aggregate(buildDoctorCountPipeline({ match, searchTerm })).then((r) => r[0]?.total || 0),
+      ])
+    : await Promise.all([
+        Doctor.aggregate(buildDoctorListPipeline({ match, searchTerm, sortKey, skip, limit })),
+        Doctor.countDocuments(match),
+      ]);
 
   res.status(200).json({
     success: true,

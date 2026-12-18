@@ -63,12 +63,10 @@ assert.match(migration, /"documents\.filePath": \{ \$exists: true \}/);
 assert.match(migration, /doctor-documents\//);
 console.log("PASS: a migration exists to backfill legacy filePath data into storageKey");
 
-// ── the four other upload categories at least fixed the Docker-path bug ──
+// ── patient report/insurance routes migrated to memoryStorage + storageService in Phase 02 ──
 {
   const src = read("routes/patient/workflowRoutes.js");
-  assert.match(src, /localCategoryDir\(category\)/, "patient uploads must resolve against the shared, Docker-volume-matching storage root");
-  assert.match(src, /makeStorage\("patient-reports"\)/);
-  assert.match(src, /makeStorage\("insurance-documents"\)/);
+  assert.match(src, /multer\.memoryStorage\(\)/, "patient uploads must validate magic bytes in memory before private storageService.put()");
   assert.doesNotMatch(src, /"storage\/patient-reports"/);
   assert.doesNotMatch(src, /"storage\/insurance-documents"/);
 }

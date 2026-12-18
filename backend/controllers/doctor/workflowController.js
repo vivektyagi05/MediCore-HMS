@@ -1,4 +1,3 @@
-import fs from "fs";
 import mongoose from "mongoose";
 import { getHospitalTimezone } from "../../services/hospitalSettingsService.js";
 import { flagLeaveImpact, flagScheduleImpact } from "../../services/appointmentImpactService.js";
@@ -25,6 +24,7 @@ import { APPOINTMENT_STATUS, ACTIVE_STATUSES } from "../../constants/appointment
 import { ROLES } from "../../constants/roles.js";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { AppError } from "../../middleware/errorMiddleware.js";
+import { streamStoredAsset } from "../../services/signedFileAccessService.js";
 import { clinicalEmitter } from "../../realtime/clinicalEmitter.js";
 import { appointmentEmitter } from "../../realtime/appointmentEmitter.js";
 import { logger } from "../../utils/logger.js";
@@ -1168,7 +1168,7 @@ export const getPatientReportsForDoctor = asyncHandler(async (req, res) => {
   // Only reports actually shared with THIS doctor; the storage path is never
   // exposed to clients (downloads go through the authorised endpoint below).
   const reports = filter
-    ? await MedicalReport.find(filter).select("-filePath").sort({ reportDate: -1, createdAt: -1 }).limit(200).lean()
+    ? await MedicalReport.find(filter).select("-filePath").select("-storageKey").sort({ reportDate: -1, createdAt: -1 }).limit(200).lean()
     : [];
   res.status(200).json({ success: true, data: { reports }, message: "Patient reports fetched successfully" });
 });
@@ -1182,8 +1182,15 @@ export const downloadPatientReportForDoctor = asyncHandler(async (req, res) => {
   const report = filter && mongoose.Types.ObjectId.isValid(reportId)
     ? await MedicalReport.findOne({ userId: filter.userId, $and: [{ _id: reportId }, ...filter.$and] }).lean()
     : null;
-  if (!report?.filePath || !fs.existsSync(report.filePath)) throw new AppError("Report file not found", 404);
-  res.download(report.filePath, report.fileName || `report-${report._id}`);
+  if (!report) throw new AppError("Report file not found", 404);
+  await streamStoredAsset(res, {
+    storageKey: report.storageKey,
+    legacyPath: report.filePath,
+    legacyCategory: "patient-reports",
+    fileName: report.fileName || `report-${report._id}`,
+    mimeType: report.mimeType,
+    notFoundMessage: "Report file not found",
+  });
 });
 
 // ── Single-patient Clinical Snapshot (Step 3: Patient Snapshot/Timeline) ──
@@ -1209,8 +1216,8 @@ export const getPatientClinicalProfile = asyncHandler(async (req, res) => {
     // tagged to them / linked or attached to a paid appointment with them;
     // insurance attached to such an appointment; family members the
     // appointment was booked for). No storage paths are returned.
-    reportFilter ? MedicalReport.find(reportFilter).select("-filePath").sort({ reportDate: -1 }).limit(20).lean() : [],
-    insuranceFilter ? Insurance.find(insuranceFilter).select("-document.filePath").lean() : [],
+    reportFilter ? MedicalReport.find(reportFilter).select("-filePath").select("-storageKey").sort({ reportDate: -1 }).limit(20).lean() : [],
+    insuranceFilter ? Insurance.find(insuranceFilter).select("-document.filePath -document.storageKey").lean() : [],
     familyFilter ? FamilyMember.find(familyFilter).lean() : [],
     Certificate.find({ doctorId: doctor._id, patientId, status: "issued" }).sort({ createdAt: -1 }).limit(20).lean(),
     // PHASE P3 — this patient's real reviews of THIS doctor. Reuses the

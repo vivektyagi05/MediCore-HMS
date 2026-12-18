@@ -25,8 +25,7 @@ const CATEGORY_BY_ENTITY_TYPE = {
   prescription: { key: "prescriptions", label: "Prescriptions" },
   report: { key: "clinical", label: "Clinical Reports" },
   Doctor: { key: "verification", label: "Verification" },
-  Subscription: { key: "subscription", label: "Subscription & Billing" },
-  Invoice: { key: "subscription", label: "Subscription & Billing" },
+  Invoice: { key: "payments", label: "Payments & Earnings" },
   LeaveRequest: { key: "schedule", label: "Schedule" },
   DoctorDocument: { key: "documents", label: "Documents" },
 };
@@ -40,9 +39,7 @@ const CATEGORY_BY_TYPE = {
   prescription: { key: "prescriptions", label: "Prescriptions" },
   report: { key: "clinical", label: "Clinical Reports" },
   doctor_verification: { key: "verification", label: "Verification" },
-  subscription_update: { key: "subscription", label: "Subscription & Billing" },
-  subscription_renewal_reminder: { key: "subscription", label: "Subscription & Billing" },
-  invoice_generated: { key: "subscription", label: "Subscription & Billing" },
+  invoice_generated: { key: "payments", label: "Payments & Earnings" },
   document: { key: "documents", label: "Documents" },
   schedule: { key: "schedule", label: "Schedule" },
   admin_announcement: { key: "system", label: "System Alerts" },
@@ -131,8 +128,8 @@ export function resolveAction(notification, context = {}) {
   if (entityType === "Doctor") {
     return { label: "Open Verification", to: "/doctor/verification" };
   }
-  if (entityType === "Subscription" || entityType === "Invoice") {
-    return { label: "Open Billing", to: "/doctor/billing" };
+  if (entityType === "Invoice") {
+    return { label: "View Earnings", to: "/doctor/earnings" };
   }
   if (entityType === "LeaveRequest") {
     return { label: "Open Schedule", to: "/doctor/schedule" };

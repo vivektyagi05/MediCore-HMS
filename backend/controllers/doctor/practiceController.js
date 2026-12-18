@@ -8,17 +8,12 @@
 import Doctor from "../../models/Doctor.js";
 import fs from "fs";
 import path from "path";
-import Invoice from "../../models/Invoice.js";
-import Subscription from "../../models/Subscription.js";
-import Appointment from "../../models/Appointment.js";
-import AIDraft from "../../models/AIDraft.js";
 import User from "../../models/User.js";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { AppError } from "../../middleware/errorMiddleware.js";
+import { env } from "../../config/env.js";
 import { logger } from "../../utils/logger.js";
 import { practiceEmitter } from "../../realtime/practiceEmitter.js";
-import { subscriptionService, getPlanLimits, FREE_PLAN_CODE } from "../../payments/subscriptionService.js";
-import { createSubscriptionInvoiceRecord } from "../../services/invoiceService.js";
 import { buildDoctorReputationIntelligence } from "../publicController.js";
 import { buildDoctorAnalyticsIntelligence } from "./workflowController.js";
 import { DOCTOR_CONSULTATION_MODES } from "../../constants/consultationMode.js";
@@ -244,7 +239,7 @@ export const uploadProfilePhoto = asyncHandler(async (req, res) => {
   doctor.profilePhoto = relativePath;
   await doctor.save();
   if (previous && previous.startsWith("/uploads/doctor-profile/")) {
-    fs.unlink(path.resolve(process.cwd(), previous.slice(1)), () => {});
+    fs.unlink(path.resolve(env.storage.localRoot, "doctor-profile", path.basename(previous)), () => {});
   }
   res.status(200).json({
     success: true,
@@ -259,7 +254,7 @@ export const deleteProfilePhoto = asyncHandler(async (req, res) => {
   const previous = doctor.profilePhoto;
   doctor.profilePhoto = "";
   await doctor.save();
-  if (previous?.startsWith("/uploads/doctor-profile/")) fs.unlink(path.resolve(process.cwd(), previous.slice(1)), () => {});
+  if (previous?.startsWith("/uploads/doctor-profile/")) fs.unlink(path.resolve(env.storage.localRoot, "doctor-profile", path.basename(previous)), () => {});
   res.status(200).json({ success: true, data: { profilePhoto: null }, message: "Profile photo removed successfully" });
 });
 
@@ -297,104 +292,7 @@ export const getVerificationCenter = asyncHandler(async (req, res) => {
 });
 
 // ────────────────────────────────────────────────────────────────
-// Step 5: Subscription Intelligence + Practice Settings
-// ────────────────────────────────────────────────────────────────
-export async function buildSubscriptionIntelligence(doctor, userId) {
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  const activeSubscription = await Subscription.findOne({ userId, status: { $in: ["active", "past_due", "renewal_pending", "renewal_failed"] }, $or: [{ status: { $in: ["active", "past_due"] } }, { currentPeriodEnd: { $gt: new Date() } }] })
-    .sort({ createdAt: -1 })
-    .lean();
-  const planCode = activeSubscription?.planCode || FREE_PLAN_CODE;
-  const limits = getPlanLimits(planCode);
-
-  // Real usage against the plan's real limits -- every number below comes
-  // from an actual count, never estimated.
-  const documents = doctor.documents || [];
-  const storageUsedBytes = documents.reduce((sum, d) => sum + (d.fileSize || 0), 0);
-  const storageUsedMB = Number((storageUsedBytes / (1024 * 1024)).toFixed(2));
-
-  const [aiRequestsThisMonth, totalPatients, appointmentsThisMonth, invoices] = await Promise.all([
-    AIDraft.countDocuments({ createdBy: userId, scope: "doctor", createdAt: { $gte: startOfMonth } }),
-    Appointment.distinct("patientId", { doctorId: doctor._id }).then((ids) => ids.length),
-    Appointment.countDocuments({ doctorId: doctor._id, createdAt: { $gte: startOfMonth } }),
-    Invoice.find({ doctorId: doctor._id, billingType: "subscription" }).sort({ issuedAt: -1 }).limit(24).lean(),
-  ]);
-
-  const usage = {
-    aiRequests: { used: aiRequestsThisMonth, limit: limits.maxAIRequestsPerMonth },
-    patients: { used: totalPatients, limit: limits.maxPatients },
-    appointmentsThisMonth: { used: appointmentsThisMonth, limit: limits.maxAppointmentsPerMonth },
-    storageMB: { used: storageUsedMB, limit: limits.maxStorageMB },
-  };
-
-  return {
-    currentPlan: activeSubscription
-      ? { planCode: activeSubscription.planCode, planName: activeSubscription.planName, status: activeSubscription.status, interval: activeSubscription.interval, amount: activeSubscription.amount, currentPeriodEnd: activeSubscription.currentPeriodEnd, nextBillingAt: activeSubscription.nextBillingAt, autoRenew: activeSubscription.autoRenew }
-      : { planCode: FREE_PLAN_CODE, planName: "Free", status: "active", interval: null, amount: 0 },
-    plans: subscriptionService.getPlans(),
-    usage,
-    invoices,
-    subscriptionId: activeSubscription?._id || null,
-  };
-}
-
-export const getSubscriptionIntelligence = asyncHandler(async (req, res) => {
-  const doctor = await getDoctor(req.user._id);
-  const data = await buildSubscriptionIntelligence(doctor, req.user._id);
-  res.status(200).json({ success: true, data, message: "Subscription intelligence fetched successfully" });
-});
-
-// Upgrade/Downgrade (Step 5): swaps the doctor's active plan and generates a
-// real GST invoice for the new plan, same as a fresh subscription would.
-export const changeSubscriptionPlan = asyncHandler(async (req, res) => {
-  const { planCode } = req.body;
-  if (!planCode) throw new AppError("Plan code is required", 400);
-
-  const subscription = await Subscription.findOne({ _id: req.params.id, userId: req.user._id });
-  if (!subscription) throw new AppError("Subscription not found", 404);
-
-  const { subscription: updated, previousPlanCode } = await subscriptionService.changePlan({
-    subscriptionId: subscription._id,
-    planCode,
-  });
-
-  const doctorUser = await User.findById(req.user._id).select("name email").lean();
-  let invoice = null;
-  try {
-    invoice = await createSubscriptionInvoiceRecord({ subscription: updated, doctorUser });
-  } catch (error) {
-    logger.warn("createSubscriptionInvoiceRecord failed on plan change", { message: error?.message });
-  }
-
-  try {
-    await practiceEmitter.subscriptionUpdated({
-      doctorUserId: req.user._id,
-      subscriptionId: updated._id,
-      status: `changed from ${previousPlanCode} to ${planCode}`,
-      planName: updated.planName,
-    });
-    if (invoice) {
-      await practiceEmitter.invoiceGenerated({
-        doctorUserId: req.user._id,
-        invoiceId: invoice._id,
-        totalAmount: invoice.totalAmount,
-        currency: invoice.currency,
-      });
-    }
-  } catch (error) {
-    logger.warn("practiceEmitter failed on plan change", { message: error?.message });
-  }
-
-  res.status(200).json({
-    success: true,
-    data: { subscription: updated, invoice },
-    message: `Plan changed from ${previousPlanCode} to ${planCode} successfully`,
-  });
-});
-
-// Practice Settings: multi-clinic + telemedicine + emergency availability
+// Step 5: Practice Settings
 // live on the Doctor document already (Professional Profile fields above);
 // this endpoint additionally covers consultationMode (telemedicine toggle)
 // which existed pre-D4 but had no dedicated settings surface.
@@ -491,9 +389,8 @@ export const getPracticeAnalytics = asyncHandler(async (req, res) => {
 export const getPracticeOverview = asyncHandler(async (req, res) => {
   const doctor = await getDoctor(req.user._id);
 
-  const [profileIntelligence, subscriptionIntelligence, practiceAnalytics] = await Promise.all([
+  const [profileIntelligence, practiceAnalytics] = await Promise.all([
     buildProfileIntelligence(doctor),
-    buildSubscriptionIntelligence(doctor, req.user._id),
     buildPracticeAnalytics(doctor),
   ]);
   const verificationCenter = buildVerificationCenter(doctor);
@@ -510,7 +407,6 @@ export const getPracticeOverview = asyncHandler(async (req, res) => {
       },
       profileIntelligence,
       verificationCenter,
-      subscriptionIntelligence,
       practiceAnalytics,
     },
     message: "Practice overview fetched successfully",

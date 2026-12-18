@@ -54,6 +54,27 @@ const appointmentCountStages = () => [
 
 export function buildDoctorListPipeline({ match, searchTerm, sortKey, skip, limit }) {
   const { sortBy } = resolveDoctorListSort(sortKey);
+  const canPaginateBeforeUserLookup = !searchTerm && sortKey !== "name_asc" && sortKey !== "activity";
+
+  if (canPaginateBeforeUserLookup) {
+    return [
+      { $match: match },
+      { $sort: sortBy },
+      { $skip: skip },
+      { $limit: limit },
+      ...userJoinStages(),
+      ...appointmentCountStages(),
+      {
+        $addFields: {
+          pendingDocumentsCount: {
+            $size: { $filter: { input: { $ifNull: ["$documents", []] }, cond: { $eq: ["$$this.status", "pending"] } } },
+          },
+        },
+      },
+      { $project: { appointmentStats: 0, "documents.storageKey": 0 } },
+    ];
+  }
+
   const countFirst = sortKey === "activity";
   return [
     { $match: match },

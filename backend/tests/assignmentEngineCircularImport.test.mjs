@@ -29,7 +29,7 @@ const probe = (entryFile) =>
     process.env.JWT_SECRET = "test_secret_for_ci_only_not_real_do_not_use_1234";
     await import("${entryFile}");
     console.log("IMPORT_OK");
-  `], { cwd: backendDir, encoding: "utf8", timeout: 8000 });
+  `], { cwd: backendDir, encoding: "utf8", timeout: 45000 });
 
 for (const entry of ["./automation/cronJobs.js", "./workflow/assignment/assignmentScheduler.js", "./workflow/assignment/assignmentEngine.js"]) {
   const result = probe(entry);

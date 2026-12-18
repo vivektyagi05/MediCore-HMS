@@ -14,8 +14,6 @@ import {
   getProfessionalProfile,
   updateProfessionalProfile,
   getVerificationCenter,
-  getSubscriptionIntelligence,
-  changeSubscriptionPlan,
   updatePracticeSettings,
   getPracticeAnalytics,
   uploadProfilePhoto,
@@ -71,9 +69,7 @@ router.delete("/practice/profile-photo", deleteProfilePhoto);
 // Step 4: Verification Center
 router.get("/practice/verification", getVerificationCenter);
 
-// Step 5: Subscription Intelligence + Practice Settings
-router.get("/practice/subscription", getSubscriptionIntelligence);
-router.patch("/practice/subscription/:id/change-plan", changeSubscriptionPlan);
+// Step 5: Practice Settings
 router.patch("/practice/settings", updatePracticeSettings);
 
 // Step 6: Practice Analytics

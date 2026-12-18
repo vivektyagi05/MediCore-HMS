@@ -1,7 +1,15 @@
 import User from "../models/User.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { AppError } from "../middleware/errorMiddleware.js";
-import { generateToken } from "../utils/generateToken.js";
+import {
+  createUserSession,
+  listActiveUserSessions,
+  revokeAllUserSessions,
+  revokeSessionById,
+  rotateRefreshSession,
+  SessionRejectedError,
+} from "../services/sessionAuthService.js";
+import { disconnectUserSockets } from "../socket/socketServer.js";
 import { validateLogin, validateRegister } from "../validations/authValidation.js";
 import { ROLES } from "../constants/roles.js";
 import { ensureDoctorProfileForUser } from "../services/doctorProfileService.js";
@@ -12,12 +20,8 @@ import { LEGAL_DOCUMENTS } from "../../shared/legalDocuments.js";
 import { emailService } from "../services/emailService.js";
 import { issueEmailVerification, verifyEmailToken, canResendVerification, verificationCooldownMs } from "../services/emailVerificationService.js";
 import { notificationEmitter } from "../realtime/notificationEmitter.js";
+import { formatUserWithMemberships } from "../services/tenantAccessService.js";
 import { logger } from "../utils/logger.js";
-
-const buildAuthResponse = (user) => ({
-  user: user.toJSON(),
-  token: generateToken(user),
-});
 
 // PHASE 2-B — Section 1 bugfix: registration passed the client-supplied
 // `doctorProfile` object straight into ensureDoctorProfileForUser(), whose
@@ -261,9 +265,11 @@ export const resendVerification = asyncHandler(async (req, res) => {
 // securityVersion/isActive checks) and attached the fresh user document, so
 // this simply returns it.
 export const getMe = asyncHandler(async (req, res) => {
+  const serialized = req.user.toJSON();
+  const user = await formatUserWithMemberships(serialized);
   res.status(200).json({
     success: true,
-    data: { user: req.user.toJSON() },
+    data: { user },
   });
 });
 
@@ -289,9 +295,97 @@ export const login = asyncHandler(async (req, res) => {
     await ensureDoctorProfileForUser(user);
   }
 
+  const session = await createUserSession(user, {
+    userAgent: req.headers["user-agent"],
+    ipAddress: req.ip,
+  });
+  const formattedUser = await formatUserWithMemberships(user);
+
   res.status(200).json({
     success: true,
-    data: buildAuthResponse(user),
+    data: {
+      user: formattedUser,
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      sessionId: session.sessionId,
+      expiresAt: session.expiresAt,
+    },
     message: "Login successful",
+  });
+});
+
+export const refreshSession = asyncHandler(async (req, res) => {
+  const { refreshToken } = req.body;
+  if (!refreshToken || typeof refreshToken !== "string") {
+    throw new AppError("Refresh token is required", 400);
+  }
+  try {
+    const rotated = await rotateRefreshSession(refreshToken, {
+      userAgent: req.headers["user-agent"],
+      ipAddress: req.ip,
+    });
+    const formattedUser = await formatUserWithMemberships(rotated.user);
+    res.status(200).json({
+      success: true,
+      data: {
+        user: formattedUser,
+        token: rotated.accessToken,
+        refreshToken: rotated.refreshToken,
+        sessionId: rotated.sessionId,
+        expiresAt: rotated.expiresAt,
+      },
+      message: "Session refreshed successfully",
+    });
+  } catch (error) {
+    if (error instanceof SessionRejectedError) {
+      throw new AppError(error.message, 401);
+    }
+    throw error;
+  }
+});
+
+export const logout = asyncHandler(async (req, res) => {
+  if (req.sessionId) {
+    await revokeSessionById(req.sessionId, req.user._id, "user_logout");
+  }
+  res.status(200).json({
+    success: true,
+    data: { revokedSessionId: req.sessionId || null },
+    message: "Logged out successfully",
+  });
+});
+
+export const logoutAll = asyncHandler(async (req, res) => {
+  await revokeAllUserSessions(req.user._id, "user_logout_all");
+  await User.findByIdAndUpdate(req.user._id, { $inc: { securityVersion: 1 } });
+  disconnectUserSockets(req.user._id, "SESSION_INVALIDATED");
+  res.status(200).json({
+    success: true,
+    data: {},
+    message: "All active sessions revoked",
+  });
+});
+
+export const getSessions = asyncHandler(async (req, res) => {
+  const sessions = await listActiveUserSessions(req.user._id);
+  res.status(200).json({
+    success: true,
+    data: {
+      sessions: sessions.map((s) => ({
+        ...s,
+        isCurrent: Boolean(req.sessionId && s.sessionId === req.sessionId),
+      })),
+    },
+    message: "Active sessions fetched successfully",
+  });
+});
+
+export const revokeSession = asyncHandler(async (req, res) => {
+  const revoked = await revokeSessionById(req.params.sessionId, req.user._id, "user_revoked");
+  if (!revoked) throw new AppError("Active session not found", 404);
+  res.status(200).json({
+    success: true,
+    data: { sessionId: revoked.sessionId },
+    message: "Session revoked successfully",
   });
 });

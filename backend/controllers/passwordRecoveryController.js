@@ -4,6 +4,7 @@ import { asyncHandler } from "../middleware/asyncHandler.js";
 import { AppError } from "../middleware/errorMiddleware.js";
 import { logger } from "../utils/logger.js";
 import { disconnectUserSockets } from "../socket/socketServer.js";
+import { revokeAllUserSessions } from "../services/sessionAuthService.js";
 import {
   generateSecureOtp,
   hashOtp,
@@ -251,6 +252,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   user.password = newPassword; // re-hashed by User's existing pre-save hook
   user.securityVersion = (user.securityVersion || 0) + 1; // invalidates every existing JWT
   await user.save();
+  await revokeAllUserSessions(user._id, "password_reset");
   // The JWTs are dead for REST immediately; kill live sockets (chat/notification
   // rooms) too instead of waiting for their next re-validation tick.
   disconnectUserSockets(user._id, "SESSION_INVALIDATED");

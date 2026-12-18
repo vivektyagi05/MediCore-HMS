@@ -66,3 +66,14 @@ export const validateLogin = (payload = {}) => {
     errors,
   };
 };
+
+export const validateGoogleLogin = (payload = {}) => {
+  const errors = {};
+  if (!isStr(payload?.credential) || payload.credential.trim().length < 20) {
+    errors.credential = "A valid Google ID token is required";
+  }
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+  };
+};

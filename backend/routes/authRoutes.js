@@ -1,5 +1,17 @@
 import { Router } from "express";
-import { getMe, login, register, verifyEmail, resendVerification } from "../controllers/authController.js";
+import {
+  getMe,
+  getSessions,
+  login,
+  logout,
+  logoutAll,
+  refreshSession,
+  register,
+  resendVerification,
+  revokeSession,
+  verifyEmail,
+} from "../controllers/authController.js";
+import { googleLogin } from "../controllers/googleAuthController.js";
 import {
   forgotPassword,
   verifyPasswordResetOtp,
@@ -12,6 +24,21 @@ const router = Router();
 
 router.post("/register", register);
 router.post("/login", login);
+router.post(
+  "/google",
+  accountRateLimit({
+    windowMs: 60 * 1000,
+    max: 15,
+    keyFn: (req) => String(req.ip || "unknown"),
+    message: "Too many Google sign-in attempts. Please wait a minute and try again.",
+  }),
+  googleLogin,
+);
+router.post("/refresh", refreshSession);
+router.post("/logout", protect, logout);
+router.post("/logout-all", protect, logoutAll);
+router.get("/sessions", protect, getSessions);
+router.delete("/sessions/:sessionId", protect, revokeSession);
 router.post("/verify-email", verifyEmail);
 router.post(
   "/resend-verification",

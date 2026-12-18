@@ -67,12 +67,12 @@ export const INVARIANTS = Object.freeze({
   uniq_cronrun_running_per_job: "scheduler lock: at most one running CronRunLog row per job (N-002)",
   uniq_invoice_payment: "one invoice per payment (F-008)",
   uniq_ledger_idempotency_key: "ledger entries are idempotent per key (no double wallet credit/debit)",
-  uniq_subscription_idempotency_key: "subscription activations are idempotent per key",
   uniq_withdrawal_idempotency_key: "withdrawal requests are idempotent per key (no double payout)",
   uniq_notification_event_recipient: "one notification per (eventKey, recipient)",
   uniq_reminderlog_event_key: "one reminder per eventKey",
   uniq_appointment_booking_request: "appointment bookings are idempotent per bookingRequestId",
   uniq_service_slug: "service slugs are unique",
+  uniq_user_google_id: "one local user per Google subject ID (sparse)",
 });
 
 /**

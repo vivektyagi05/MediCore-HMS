@@ -10,6 +10,7 @@ const { connectDB, disconnectDB } = await import("./config/db.js");
 const { logger } = await import("./utils/logger.js");
 const { startFinancialScheduler, stopFinancialScheduler } = await import("./cron/financialScheduler.js");
 const { registerProcessSafety } = await import("./utils/processResilience.js");
+const { disconnectRedis } = await import("./config/redis.js");
 
 if (env.serviceRole === "web") {
   console.error("worker.js refuses to run with SERVICE_ROLE=web");
@@ -20,7 +21,10 @@ registerProcessSafety({
   getServer: () => undefined,
   getIO: () => undefined,
   disconnectDB,
-  beforeShutdown: () => stopFinancialScheduler(),
+  beforeShutdown: async () => {
+    await stopFinancialScheduler();
+    await disconnectRedis();
+  },
 });
 
 try {

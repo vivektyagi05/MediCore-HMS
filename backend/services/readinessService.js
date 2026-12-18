@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import { buildInventory, criticalSpecs, loadAllModels } from "../migrations/lib/indexInventory.js";
 import { checkCriticalIndexes } from "../migrations/lib/indexMigration.js";
 import { verifyLockIndex } from "../utils/cronRunTracker.js";
+import { checkRedisHealth } from "../config/redis.js";
 
 const CACHE_MS = 30_000;
 let cache = null;
@@ -16,7 +17,7 @@ export const resetReadinessCache = () => { cache = null; };
 export async function getReadiness({ now = Date.now(), db = null } = {}) {
   if (cache && now - cache.at < CACHE_MS) return cache.value;
 
-  const checks = { database: { ok: false }, indexes: { ok: false }, schedulerLock: { ok: false } };
+  const checks = { database: { ok: false }, indexes: { ok: false }, schedulerLock: { ok: false }, redis: { ok: true } };
   const handle = db || mongoose.connection?.db;
   try {
     if (!db && mongoose.connection.readyState !== 1) throw new Error("not connected");
@@ -36,6 +37,7 @@ export async function getReadiness({ now = Date.now(), db = null } = {}) {
     }
     checks.schedulerLock = { ok: await verifyLockIndex({ force: true }).catch(() => false) };
   }
+  checks.redis = await checkRedisHealth();
 
   const value = { ready: Object.values(checks).every((c) => c.ok), checks };
   cache = { at: now, value };

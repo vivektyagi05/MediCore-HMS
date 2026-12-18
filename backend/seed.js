@@ -69,7 +69,6 @@ const defaultArticles = [
 
 const defaultFeatures = [
   { key: "wallet_system", label: "Wallet System", description: "Patient wallet credits and payments", isEnabled: true },
-  { key: "subscriptions", label: "Subscriptions", description: "Recurring healthcare packages", isEnabled: true },
   { key: "reviews", label: "Reviews", description: "Doctor and service reviews", isEnabled: true },
   { key: "chat", label: "Chat", description: "Patient-care team messaging", isEnabled: true },
   { key: "ai_features", label: "AI Features", description: "AI summaries and assistance", isEnabled: true },

@@ -12,6 +12,8 @@ const validProd = () => ({
   JWT_SECRET: "k9Zt4Qm7Xa2Lw8Ve5Rb1Ny6Hc3Jd0FgS",
   CORS_ORIGIN: "https://app.medicore.example",
   FRONTEND_URL: "https://app.medicore.example",
+  SEO_SITE_URL: "https://app.medicore.example",
+  PAYMENT_GATEWAY_MODE: "razorpay",
   RAZORPAY_KEY_ID: "rzp_live_abc123",
   RAZORPAY_KEY_SECRET: "live_secret_value",
   RAZORPAY_WEBHOOK_SECRET: "whsec_value",

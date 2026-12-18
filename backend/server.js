@@ -7,6 +7,7 @@ import { presenceManager } from "./socket/presenceManager.js";
 import { logger } from "./utils/logger.js";
 import { startFinancialScheduler, stopFinancialScheduler } from "./cron/financialScheduler.js";
 import { registerProcessSafety } from "./utils/processResilience.js";
+import { disconnectRedis } from "./config/redis.js";
 
 let server;
 
@@ -19,7 +20,10 @@ registerProcessSafety({
   disconnectDB,
   // N-002: stop ticking and let in-flight jobs finish (or be fenced as
   // timed_out) before sockets and the DB connection close.
-  beforeShutdown: () => stopFinancialScheduler(),
+  beforeShutdown: async () => {
+    await stopFinancialScheduler();
+    await disconnectRedis();
+  },
 });
 
 const startServer = async () => {
@@ -34,7 +38,7 @@ const startServer = async () => {
   }
 
   server = http.createServer(app);
-  initSocketServer(server);
+  await initSocketServer(server);
 
   server.listen(env.port, () => {
     logger.info("HMS backend server started", {

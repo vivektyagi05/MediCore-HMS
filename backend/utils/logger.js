@@ -1,3 +1,6 @@
+import crypto from "crypto";
+import { recordHttpMetric } from "../services/metricsService.js";
+
 const formatLog = (level, message, meta = {}) =>
   JSON.stringify({
     level,
@@ -20,14 +23,30 @@ export const logger = {
 
 export const requestLogger = (req, res, next) => {
   const startedAt = Date.now();
+  const incomingId = req.headers?.["x-request-id"] || req.headers?.["x-correlation-id"];
+  const correlationId = typeof incomingId === "string" && incomingId.trim()
+    ? incomingId.trim().slice(0, 80)
+    : crypto.randomUUID();
+
+  req.correlationId = correlationId;
+  res.setHeader("X-Request-Id", correlationId);
 
   res.on("finish", () => {
+    const durationMs = Date.now() - startedAt;
+    recordHttpMetric({
+      method: req.method,
+      route: req.baseUrl ? `${req.baseUrl}${req.path}` : req.originalUrl,
+      statusCode: res.statusCode,
+      durationMs,
+    });
     logger.info("HTTP request", {
+      correlationId,
       method: req.method,
       route: req.originalUrl,
       statusCode: res.statusCode,
-      durationMs: Date.now() - startedAt,
+      durationMs,
       ip: req.ip,
+      userId: req.user?._id ? String(req.user._id) : undefined,
     });
   });
 

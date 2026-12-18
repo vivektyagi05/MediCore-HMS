@@ -26,7 +26,7 @@ const lock = byName("uniq_cronrun_running_per_job");
 assert.deepEqual(lock.key, { jobName: 1 });
 assert.equal(lock.unique, true);
 assert.deepEqual(lock.options.partialFilterExpression, { status: "running" });
-for (const n of ["uniq_ledger_idempotency_key", "uniq_subscription_idempotency_key", "uniq_withdrawal_idempotency_key", "uniq_reminderlog_event_key", "uniq_appointment_booking_request", "uniq_service_slug", "uniq_notification_event_recipient"]) {
+for (const n of ["uniq_ledger_idempotency_key", "uniq_withdrawal_idempotency_key", "uniq_reminderlog_event_key", "uniq_appointment_booking_request", "uniq_service_slug", "uniq_notification_event_recipient"]) {
   const s = byName(n);
   assert.ok(s, `${n} must be in the inventory`);
   assert.ok(s.options.partialFilterExpression, `${n} must be partial`);
@@ -34,8 +34,8 @@ for (const n of ["uniq_ledger_idempotency_key", "uniq_subscription_idempotency_k
 }
 assert.ok(byName("uniq_invoice_payment"));
 assert.equal(defaultIndexName({ a: 1, b: -1 }), "a_1_b_-1");
-assert.ok(criticalSpecs(specs).length >= 30);
-console.log("PASS: lock/ledger/subscription/withdrawal/invoice/etc. unique indexes are partial, named, and inventoried");
+assert.ok(criticalSpecs(specs).length >= 25);
+console.log("PASS: lock/ledger/withdrawal/invoice/etc. unique indexes are partial, named, and inventoried");
 
 // ── N-024 regression: the lock index can never collide with jobName_1 ─────
 const names = specs.filter((s) => s.collection === "cronrunlogs").map((s) => s.name);

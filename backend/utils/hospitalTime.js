@@ -58,7 +58,7 @@ const getFormatter = (tz) => {
 };
 
 /** Wall-clock parts of `instant` as seen in `tz`. */
-export const zonedParts = (instant, tz) => {
+export const zonedParts = (instant = new Date(), tz) => {
   const out = {};
   for (const p of getFormatter(tz).formatToParts(new Date(instant))) {
     if (p.type !== "literal") out[p.type] = Number(p.value);
@@ -67,7 +67,7 @@ export const zonedParts = (instant, tz) => {
 };
 
 /** Offset (minutes, east positive) of `tz` at `instant`. */
-export const tzOffsetMinutes = (instant, tz) => {
+export const tzOffsetMinutes = (instant = new Date(), tz) => {
   const p = zonedParts(instant, tz);
   const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
   const truncated = Math.floor(new Date(instant).getTime() / 1000) * 1000;
@@ -85,16 +85,16 @@ export const zonedWallTimeToInstant = ({ year, month, day, minutes }, tz) => {
 const pad = (n) => String(n).padStart(2, "0");
 
 /** Hospital-local calendar day key ("YYYY-MM-DD") for an instant. */
-export const hospitalDateKey = (now, tz) => {
+export const hospitalDateKey = (now = new Date(), tz) => {
   const p = zonedParts(now, tz);
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 };
 
 /** UTC-midnight calendar-day key Date (the Appointment.date convention) for hospital-local "today". */
-export const hospitalToday = (now, tz) => new Date(`${hospitalDateKey(now, tz)}T00:00:00.000Z`);
+export const hospitalToday = (now = new Date(), tz) => new Date(`${hospitalDateKey(now, tz)}T00:00:00.000Z`);
 
 /** Minutes since hospital-local midnight (fractional seconds included) at `now`. */
-export const hospitalMinutesOfDay = (now, tz) => {
+export const hospitalMinutesOfDay = (now = new Date(), tz) => {
   const p = zonedParts(now, tz);
   return p.hour * 60 + p.minute + p.second / 60;
 };

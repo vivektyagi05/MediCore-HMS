@@ -1,10 +1,9 @@
 import { Mail, SendHorizonal } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import Button from "../../components/ui/Button";
-import Input from "../../components/ui/Input";
 import SEOMeta from "../../components/shared/SEOMeta";
-import AuthPageFrame from "../../components/public/AuthPageFrame";
+import AuthShell from "../../public/auth/AuthShell";
+import Field from "../../public/ui/Field";
 import { useAuth } from "../../context/AuthContext";
 import { authApi } from "../../api/authApi";
 import { useI18n } from "../../i18n/I18nContext";
@@ -35,6 +34,7 @@ function ForgotPassword() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const validationError = validateEmail(email, t);
     if (validationError) {
       setError(validationError);
@@ -53,7 +53,12 @@ function ForgotPassword() {
       toast.success(t("p15.forgotPassword.codeSent"));
       navigate("/verify-otp", {
         replace: true,
-        state: { recoveryId: recovery.recoveryId, email: email.trim(), expiresInSeconds: recovery.expiresInSeconds, returnSearch: safeReturnSearch },
+        state: {
+          recoveryId: recovery.recoveryId,
+          email: email.trim(),
+          expiresInSeconds: recovery.expiresInSeconds,
+          returnSearch: safeReturnSearch,
+        },
       });
     } catch (submitError) {
       const code = submitError.response?.data?.code;
@@ -84,15 +89,26 @@ function ForgotPassword() {
   return (
     <>
       <SEOMeta title={t("p15.seo.forgotPasswordTitle")} description={t("p15.seo.forgotPasswordDescription")} canonical="/forgot-password" noIndex />
-      <AuthPageFrame mode="recovery">
+      <AuthShell mode="recovery" bookingIntent={bookingIntent}>
         <div>
-          <p className="text-sm font-bold text-orange-600">{t("p15.forgotPassword.eyebrow")}</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{t("p15.forgotPassword.title")}</h2>
-          <p className="mt-3 text-base leading-7 text-slate-600">{t("p15.forgotPassword.subtitle")}</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[color:var(--mc-pulse-deep)]">
+            {t("p15.forgotPassword.eyebrow")}
+          </p>
+          <h2 className="mt-1.5 text-2xl font-black tracking-tight text-[#0a1220] sm:text-3xl">
+            {t("p15.forgotPassword.title")}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-slate-700">{t("p15.forgotPassword.subtitle")}</p>
         </div>
 
-        <form className="mt-6 grid gap-5" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} aria-describedby={serverError ? "recovery-error" : undefined}>
-          <Input
+        <form
+          className="mt-5 grid gap-4"
+          onSubmit={handleSubmit}
+          noValidate
+          aria-busy={isSubmitting}
+          aria-describedby={serverError ? "recovery-error" : undefined}
+        >
+          <Field
+            icon={Mail}
             label={t("p15.forgotPassword.emailLabel")}
             name="email"
             type="email"
@@ -106,29 +122,40 @@ function ForgotPassword() {
               setServerError("");
             }}
             error={error}
+            hint={t("pub.auth.googleResetHint")}
             required
           />
 
           {serverError && (
-            <div id="recovery-error" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold leading-6 text-rose-700" role="alert" aria-live="assertive">
+            <div
+              id="recovery-error"
+              className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-bold leading-5 text-rose-800"
+              role="alert"
+              aria-live="assertive"
+            >
               {serverError}
             </div>
           )}
 
-          <Button type="submit" className="w-full !rounded-xl !bg-orange-500 !text-slate-950 hover:!bg-orange-600" isLoading={isSubmitting}>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="mc-btn-pulse inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#35c4c0]/40"
+          >
             {isSubmitting ? <Mail size={18} aria-hidden="true" /> : <SendHorizonal size={18} aria-hidden="true" />}
             {isSubmitting ? t("p15.forgotPassword.submitting") : t("p15.forgotPassword.submit")}
-          </Button>
+          </button>
         </form>
 
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <p className="text-sm text-slate-600">
-            <Link className="font-bold text-orange-600 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20" to="/login">
-              {t("p15.forgotPassword.backToLogin")}
-            </Link>
-          </p>
+        <div className="mt-5 border-t border-slate-200 pt-4 text-xs">
+          <Link
+            className="font-extrabold text-[color:var(--mc-royal)] underline-offset-4 hover:underline"
+            to={`/login${safeReturnSearch}`}
+          >
+            {t("p15.forgotPassword.backToLogin")}
+          </Link>
         </div>
-      </AuthPageFrame>
+      </AuthShell>
     </>
   );
 }

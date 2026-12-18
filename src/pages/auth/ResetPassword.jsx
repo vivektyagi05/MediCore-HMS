@@ -1,10 +1,9 @@
-import { Eye, EyeOff, KeyRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Lock } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useId, useState } from "react";
-import Button from "../../components/ui/Button";
-import Input from "../../components/ui/Input";
 import SEOMeta from "../../components/shared/SEOMeta";
-import AuthPageFrame from "../../components/public/AuthPageFrame";
+import AuthShell from "../../public/auth/AuthShell";
+import Field from "../../public/ui/Field";
 import { useAuth } from "../../context/AuthContext";
 import { authApi } from "../../api/authApi";
 import { useI18n } from "../../i18n/I18nContext";
@@ -13,8 +12,8 @@ import { useToast } from "../../context/ToastContext";
 function validateForm(form, t) {
   const errors = {};
   if (form.newPassword.length < 8) errors.newPassword = t("p15.resetPassword.passwordShort");
-  else if (form.newPassword.length > 128) errors.newPassword = "Password must be at most 128 characters";
-  else if (!/\S/.test(form.newPassword)) errors.newPassword = "Password cannot be only spaces";
+  else if (form.newPassword.length > 128) errors.newPassword = t("p15.resetPassword.passwordShort");
+  else if (!/\S/.test(form.newPassword)) errors.newPassword = t("p15.resetPassword.passwordShort");
   if (form.confirmPassword !== form.newPassword) errors.confirmPassword = t("p15.resetPassword.passwordMismatch");
   return errors;
 }
@@ -38,9 +37,6 @@ function ResetPassword() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   if (isAuthenticated) return <Navigate to="/" replace />;
-  // No resetToken means this page was opened without completing OTP
-  // verification (refresh, bookmark, tampering) — never accept a password
-  // change here without one.
   if (!resetToken) return <Navigate to="/forgot-password" replace />;
 
   const updateField = (event) => {
@@ -52,6 +48,7 @@ function ResetPassword() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const validationErrors = validateForm(form, t);
     if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
@@ -64,9 +61,6 @@ function ResetPassword() {
       setIsDone(true);
       toast.success(t("p15.resetPassword.success"));
     } catch {
-      // Covers expired/already-used/invalid reset session uniformly — the
-      // backend never distinguishes these to the client (see backend
-      // CHANGELOG "Reset authorization is not the OTP").
       setServerError(t("p15.resetPassword.invalidSession"));
       toast.error(t("p15.resetPassword.invalidSession"));
     } finally {
@@ -77,89 +71,130 @@ function ResetPassword() {
   return (
     <>
       <SEOMeta title={t("p15.seo.resetPasswordTitle")} description={t("p15.seo.resetPasswordDescription")} canonical="/reset-password" noIndex />
-      <AuthPageFrame mode="recovery">
+      <AuthShell mode="recovery">
         {isDone ? (
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#35c4c0]/15 text-[color:var(--mc-pulse-deep)]">
               <KeyRound size={22} aria-hidden="true" />
             </div>
-            <h2 className="mt-4 text-2xl font-black tracking-tight text-slate-950">{t("p15.resetPassword.doneTitle")}</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{t("p15.resetPassword.doneSubtitle")}</p>
-            <Button to={`/login${returnSearch}`} className="mt-6 w-full !rounded-xl !bg-orange-500 !text-slate-950 hover:!bg-orange-600">
+            <h2 className="mt-4 text-2xl font-black tracking-tight text-[#0a1220]">
+              {t("p15.resetPassword.doneTitle")}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{t("p15.resetPassword.doneSubtitle")}</p>
+            <Link
+              to={`/login${returnSearch}`}
+              className="mc-btn-pulse mt-6 inline-flex w-full items-center justify-center rounded-2xl px-5 py-3 text-sm font-extrabold"
+            >
               {t("p15.resetPassword.returnToLogin")}
-            </Button>
+            </Link>
           </div>
         ) : (
           <>
             <div>
-              <p className="text-sm font-bold text-orange-600">{t("p15.resetPassword.eyebrow")}</p>
-              <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{t("p15.resetPassword.title")}</h2>
-              <p className="mt-3 text-base leading-7 text-slate-600">{t("p15.resetPassword.subtitle")}</p>
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[color:var(--mc-pulse-deep)]">
+                {t("p15.resetPassword.eyebrow")}
+              </p>
+              <h2 className="mt-1.5 text-2xl font-black tracking-tight text-[#0a1220] sm:text-3xl">
+                {t("p15.resetPassword.title")}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-700">{t("p15.resetPassword.subtitle")}</p>
             </div>
 
-            <form className="mt-6 grid gap-5" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} aria-describedby={serverError ? "reset-error" : undefined}>
-              <div className="relative">
-                <Input
-                  id={passwordId}
-                  label={t("p15.resetPassword.newPasswordLabel")}
-                  name="newPassword"
-                  type={showPassword ? "text" : "password"}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  placeholder={t("p15.resetPassword.newPasswordPlaceholder")}
-                  value={form.newPassword}
-                  onChange={updateField}
-                  error={errors.newPassword}
-                  required
-                />
-                <button type="button" aria-label={showPassword ? t("p14.login.hidePassword") : t("p14.login.showPassword")} aria-controls={passwordId} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)} className="absolute right-2 top-[34px] rounded-lg p-2 text-slate-500 outline-none hover:bg-slate-100 hover:text-slate-800 focus-visible:ring-4 focus-visible:ring-orange-500/20">
-                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                </button>
-              </div>
+            <form
+              className="mt-5 grid gap-4"
+              onSubmit={handleSubmit}
+              noValidate
+              aria-busy={isSubmitting}
+              aria-describedby={serverError ? "reset-error" : undefined}
+            >
+              <Field
+                id={passwordId}
+                icon={Lock}
+                label={t("p15.resetPassword.newPasswordLabel")}
+                name="newPassword"
+                type={showPassword ? "text" : "password"}
+                maxLength={128}
+                autoComplete="new-password"
+                placeholder={t("p15.resetPassword.newPasswordPlaceholder")}
+                value={form.newPassword}
+                onChange={updateField}
+                error={errors.newPassword}
+                required
+                trailing={
+                  <button
+                    type="button"
+                    aria-label={showPassword ? t("p14.login.hidePassword") : t("p14.login.showPassword")}
+                    aria-controls={passwordId}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((value) => !value)}
+                    className="rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-[#0a1220] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a5ba0]"
+                  >
+                    {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                  </button>
+                }
+              />
 
-              <div className="relative">
-                <Input
-                  id={confirmPasswordId}
-                  label={t("p15.resetPassword.confirmPasswordLabel")}
-                  name="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  placeholder={t("p15.resetPassword.confirmPasswordPlaceholder")}
-                  value={form.confirmPassword}
-                  onChange={updateField}
-                  error={errors.confirmPassword}
-                  required
-                />
-                <button type="button" aria-label={showConfirmPassword ? t("p14.login.hidePassword") : t("p14.login.showPassword")} aria-controls={confirmPasswordId} aria-pressed={showConfirmPassword} onClick={() => setShowConfirmPassword((value) => !value)} className="absolute right-2 top-[34px] rounded-lg p-2 text-slate-500 outline-none hover:bg-slate-100 hover:text-slate-800 focus-visible:ring-4 focus-visible:ring-orange-500/20">
-                  {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                </button>
-              </div>
+              <Field
+                id={confirmPasswordId}
+                icon={Lock}
+                label={t("p15.resetPassword.confirmPasswordLabel")}
+                name="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                maxLength={128}
+                autoComplete="new-password"
+                placeholder={t("p15.resetPassword.confirmPasswordPlaceholder")}
+                value={form.confirmPassword}
+                onChange={updateField}
+                error={errors.confirmPassword}
+                required
+                trailing={
+                  <button
+                    type="button"
+                    aria-label={showConfirmPassword ? t("p14.login.hidePassword") : t("p14.login.showPassword")}
+                    aria-controls={confirmPasswordId}
+                    aria-pressed={showConfirmPassword}
+                    onClick={() => setShowConfirmPassword((value) => !value)}
+                    className="rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-[#0a1220] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a5ba0]"
+                  >
+                    {showConfirmPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                  </button>
+                }
+              />
 
-              <p className="text-xs leading-5 text-slate-500">{t("p15.resetPassword.requirements")}</p>
+              <p className="text-xs leading-5 text-slate-600">{t("p15.resetPassword.requirements")}</p>
 
               {serverError && (
-                <div id="reset-error" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold leading-6 text-rose-700" role="alert" aria-live="assertive">
+                <div
+                  id="reset-error"
+                  className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-bold leading-5 text-rose-800"
+                  role="alert"
+                  aria-live="assertive"
+                >
                   {serverError}
                 </div>
               )}
 
-              <Button type="submit" className="w-full !rounded-xl !bg-orange-500 !text-slate-950 hover:!bg-orange-600" isLoading={isSubmitting}>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="mc-btn-pulse inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#35c4c0]/40"
+              >
                 <KeyRound size={18} aria-hidden="true" />
                 {isSubmitting ? t("p15.resetPassword.submitting") : t("p15.resetPassword.submit")}
-              </Button>
+              </button>
             </form>
 
-            <div className="mt-6 border-t border-slate-200 pt-5">
-              <p className="text-sm text-slate-600">
-                <Link to={`/login${returnSearch}`} className="font-bold text-orange-600 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20">
-                  {t("p15.resetPassword.backToLogin")}
-                </Link>
-              </p>
+            <div className="mt-5 border-t border-slate-200 pt-4 text-xs">
+              <Link
+                to={`/login${returnSearch}`}
+                className="font-extrabold text-[color:var(--mc-royal)] underline-offset-4 hover:underline"
+              >
+                {t("p15.resetPassword.backToLogin")}
+              </Link>
             </div>
           </>
         )}
-      </AuthPageFrame>
+      </AuthShell>
     </>
   );
 }

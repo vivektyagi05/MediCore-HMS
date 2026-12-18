@@ -1,10 +1,9 @@
 import { ShieldCheck } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import Button from "../../components/ui/Button";
 import OtpInput from "../../components/auth/OtpInput";
 import SEOMeta from "../../components/shared/SEOMeta";
-import AuthPageFrame from "../../components/public/AuthPageFrame";
+import AuthShell from "../../public/auth/AuthShell";
 import { useAuth } from "../../context/AuthContext";
 import { authApi } from "../../api/authApi";
 import { useI18n } from "../../i18n/I18nContext";
@@ -46,9 +45,6 @@ function VerifyOtp() {
   }, []);
 
   if (isAuthenticated) return <Navigate to="/" replace />;
-  // No recoveryId in state means this page was opened directly (refresh,
-  // bookmark) rather than reached via the forgot-password step — send the
-  // person back to request a fresh code instead of showing a dead form.
   if (!recoveryId) return <Navigate to="/forgot-password" replace />;
 
   const expired = secondsLeft <= 0;
@@ -57,6 +53,7 @@ function VerifyOtp() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
     if (otp.length !== 6) {
       setError(t("p15.verifyOtp.invalidLength"));
       return;
@@ -125,27 +122,32 @@ function VerifyOtp() {
   return (
     <>
       <SEOMeta title={t("p15.seo.verifyOtpTitle")} description={t("p15.seo.verifyOtpDescription")} canonical="/verify-otp" noIndex />
-      <AuthPageFrame mode="recovery">
+      <AuthShell mode="recovery">
         <div>
-          <p className="text-sm font-bold text-orange-600">{t("p15.verifyOtp.eyebrow")}</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{t("p15.verifyOtp.title")}</h2>
-          <p className="mt-3 text-base leading-7 text-slate-600">
-            {t("p15.verifyOtp.subtitle")}{email ? ` ${maskEmail(email)}` : ""}
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[color:var(--mc-pulse-deep)]">
+            {t("p15.verifyOtp.eyebrow")}
+          </p>
+          <h2 className="mt-1.5 text-2xl font-black tracking-tight text-[#0a1220] sm:text-3xl">
+            {t("p15.verifyOtp.title")}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-slate-700">
+            {t("p15.verifyOtp.subtitle")}
+            {email ? ` ${maskEmail(email)}` : ""}
           </p>
         </div>
 
-        <form className="mt-6 grid gap-5" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting}>
+        <form className="mt-5 grid gap-4" onSubmit={handleSubmit} noValidate aria-busy={isSubmitting}>
           <OtpInput label={t("p15.verifyOtp.codeLabel")} value={otp} onChange={setOtp} error={error} disabled={isSubmitting} />
 
-          <div className="flex items-center justify-between text-sm" role="status" aria-live="polite">
-            <span className={expired ? "font-semibold text-rose-600" : "text-slate-500"}>
+          <div className="flex items-center justify-between text-xs" role="status" aria-live="polite">
+            <span className={expired ? "font-bold text-rose-800" : "font-medium text-slate-600"}>
               {expired ? t("p15.verifyOtp.expired") : `${t("p15.verifyOtp.expiresIn")} ${minutes}:${seconds}`}
             </span>
             <button
               type="button"
               onClick={handleResend}
               disabled={resendCooldown > 0 || isResending}
-              className="font-bold text-orange-600 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20 disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+              className="font-extrabold text-[color:var(--mc-royal)] underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-slate-500 disabled:no-underline"
             >
               {isResending
                 ? t("p15.verifyOtp.resending")
@@ -155,20 +157,25 @@ function VerifyOtp() {
             </button>
           </div>
 
-          <Button type="submit" className="w-full !rounded-xl !bg-orange-500 !text-slate-950 hover:!bg-orange-600" isLoading={isSubmitting} disabled={expired}>
+          <button
+            type="submit"
+            disabled={expired || isSubmitting}
+            className="mc-btn-pulse inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#35c4c0]/40"
+          >
             <ShieldCheck size={18} aria-hidden="true" />
             {isSubmitting ? t("p15.verifyOtp.submitting") : t("p15.verifyOtp.submit")}
-          </Button>
+          </button>
         </form>
 
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <p className="text-sm text-slate-600">
-            <Link className="font-bold text-orange-600 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20" to="/forgot-password">
-              {t("p15.verifyOtp.useAnotherEmail")}
-            </Link>
-          </p>
+        <div className="mt-5 border-t border-slate-200 pt-4 text-xs">
+          <Link
+            className="font-extrabold text-[color:var(--mc-royal)] underline-offset-4 hover:underline"
+            to="/forgot-password"
+          >
+            {t("p15.verifyOtp.useAnotherEmail")}
+          </Link>
         </div>
-      </AuthPageFrame>
+      </AuthShell>
     </>
   );
 }

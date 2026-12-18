@@ -88,9 +88,7 @@ for (const type of [
   "schedule",
   "document",
   "doctor_verification",
-  "subscription_update",
   "invoice_generated",
-  "subscription_renewal_reminder",
 ]) {
   test(`NotificationDelivery accepts type=${type}`, () => {
     const doc = new NotificationDelivery({

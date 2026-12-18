@@ -86,7 +86,7 @@ export const registerEventHandlers = (io, socket) => {
     // heartbeat the frontend already sends every interval is reused as the
     // revalidation tick; on rejection the socket is force-disconnected, the
     // same outcome protect() gives REST callers immediately.
-    const rejection = await revalidateSession(socket.user._id, socket.tokenSecurityVersion);
+    const rejection = await revalidateSession(socket.user._id, socket.tokenSecurityVersion, socket.sessionId);
     if (rejection) {
       ack?.({ success: false, message: SESSION_REJECTION_MESSAGES[rejection] });
       socket.emit("auth:invalidated", { reason: rejection });

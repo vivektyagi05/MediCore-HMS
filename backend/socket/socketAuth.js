@@ -54,6 +54,7 @@ export const socketAuth = async (socket, next) => {
 
     socket.user = user;
     socket.tokenSecurityVersion = payload.securityVersion || 0;
+    socket.sessionId = payload.sid || null;
     socket.session = {
       userId: user._id.toString(),
       role: user.role,

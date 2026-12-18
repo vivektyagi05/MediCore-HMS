@@ -36,7 +36,7 @@ export function registerChatHandlers(io, socket, { engine, revalidate = revalida
 
   const ensureSession = async () => {
     if (Date.now() - sessionCheckedAt < sessionTtlMs) return;
-    const rejection = await revalidate(socket.user._id, socket.tokenSecurityVersion);
+    const rejection = await revalidate(socket.user._id, socket.tokenSecurityVersion, socket.sessionId);
     if (rejection) {
       socket.emit("auth:invalidated", { reason: rejection });
       invalidated = true; // disconnect AFTER the failing ack has been delivered

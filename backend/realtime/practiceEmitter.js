@@ -1,11 +1,4 @@
-// Practice Management Platform realtime events (Phase D4, Step 8).
-//
-// Before this phase, none of doctor approval/rejection, subscription
-// create/cancel/renewal, invoice generation, or profile-completion changes
-// emitted anything -- a doctor waiting on verification or a lapsed
-// subscription had no realtime signal at all. This follows the exact same
-// notificationEmitter + roomManager pattern already used by
-// clinicalEmitter.js so it's consistent with the rest of the codebase.
+// Practice Management Platform realtime events.
 import { notificationEmitter } from "./notificationEmitter.js";
 import { roomManager } from "../socket/roomManager.js";
 import { getIO } from "../socket/socketServer.js";
@@ -35,23 +28,6 @@ export const practiceEmitter = {
     });
   },
 
-  async subscriptionUpdated({ doctorUserId, subscriptionId, status, planName }) {
-    await notificationEmitter.emitToUser(doctorUserId, {
-      type: "subscription_update",
-      title: "Subscription updated",
-      message: `Your ${planName || "subscription"} is now "${status}".`,
-      entityType: "Subscription",
-      entityId: subscriptionId,
-      severity: status === "past_due" || status === "cancelled" ? "warning" : "info",
-      eventKey: `subscription:${subscriptionId}:${status}`,
-    });
-    getIO()?.to(roomManager.userRoom(doctorUserId)).emit("practice:subscription-updated", {
-      subscriptionId,
-      status,
-      at: new Date(),
-    });
-  },
-
   async invoiceGenerated({ doctorUserId, invoiceId, totalAmount, currency }) {
     await notificationEmitter.emitToUser(doctorUserId, {
       type: "invoice_generated",
@@ -65,18 +41,6 @@ export const practiceEmitter = {
     getIO()?.to(roomManager.userRoom(doctorUserId)).emit("practice:invoice-generated", {
       invoiceId,
       at: new Date(),
-    });
-  },
-
-  async renewalReminder({ doctorUserId, subscriptionId, planName, daysRemaining, nextBillingAt }) {
-    await notificationEmitter.emitToUser(doctorUserId, {
-      type: "subscription_renewal_reminder",
-      title: "Subscription renewal coming up",
-      message: `Your ${planName} renews in ${daysRemaining} day(s), on ${new Date(nextBillingAt).toLocaleDateString()}.`,
-      entityType: "Subscription",
-      entityId: subscriptionId,
-      severity: "info",
-      eventKey: `subscription:${subscriptionId}:reminder:${daysRemaining}`,
     });
   },
 

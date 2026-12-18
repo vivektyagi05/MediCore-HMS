@@ -38,11 +38,11 @@ const JOBS = [
 ];
 
 export const automationCronJobs = {
-  async runAll() {
+  async runAll({ triggeredBy = "on-demand-api" } = {}) {
     const outcomes = await Promise.all(
       JOBS.map(async (job) => {
         try {
-          const result = await trackRun(job.jobName, job.run, { triggeredBy: "on-demand-api" });
+          const result = await trackRun(job.jobName, job.run, { triggeredBy });
           // Phase A6.2.2: the new sweep job returns a summary object
           // (assigned/escalated/skipped), not an array like the reminder
           // jobs — counted explicitly here rather than forcing it into the

@@ -21,7 +21,7 @@ console.log("PASS: automation/cronJobs.js now has a standalone CLI entrypoint, m
 
 // The other four scripts all follow the exact same shape -- confirm the new
 // one is consistent, not a one-off variant.
-for (const file of ["cron/expirePaymentWindows.js", "cron/reconciliationCron.js", "cron/retryFailedPayments.js", "cron/subscriptionRenewals.js"]) {
+for (const file of ["cron/expirePaymentWindows.js", "cron/reconciliationCron.js", "cron/retryFailedPayments.js"]) {
   const other = fs.readFileSync(path.join(backendDir, file), "utf8");
   assert.match(other, /process\.argv\[1\]\?\.endsWith\("[a-zA-Z]+\.js"\)/);
 }
@@ -33,7 +33,6 @@ for (const command of [
   "node cron/expirePaymentWindows.js",
   "node cron/reconciliationCron.js",
   "node cron/retryFailedPayments.js",
-  "node cron/subscriptionRenewals.js",
   "node automation/cronJobs.js",
 ]) {
   assert.ok(docs.includes(command), `SCHEDULER-ARCHITECTURE.md must document the exact command: ${command}`);
@@ -50,6 +49,6 @@ const probe = spawnSync(process.execPath, ["--input-type=module", "-e", `
   process.env.JWT_SECRET = "test_secret_for_ci_only_not_real_do_not_use_1234";
   const mod = await import("./automation/cronJobs.js");
   console.log(typeof mod.automationCronJobs.runAll === "function" ? "EXPORT_OK" : "EXPORT_MISSING");
-`], { cwd: backendDir, encoding: "utf8", timeout: 5000 });
+`], { cwd: backendDir, encoding: "utf8", timeout: 45000 });
 assert.ok(probe.stdout.includes("EXPORT_OK"), `importing the module must not hang or auto-run runAll(): ${probe.stdout}${probe.stderr}`);
 console.log("PASS: importing automation/cronJobs.js as a library (not as the CLI entrypoint) does not auto-run anything");

@@ -82,11 +82,11 @@ console.log("PASS: two concurrent invocations execute the body exactly once; the
 
 // ── live lease held elsewhere blocks ─────────────────────────────────────
 reset();
-await CronRunLog.create({ jobName: "subscriptionRenewals", status: "running", startedAt: new Date(), ownerToken: "other", leaseExpiresAt: new Date(Date.now() + 60_000) });
+await CronRunLog.create({ jobName: "retryFailedPayments", status: "running", startedAt: new Date(), ownerToken: "other", leaseExpiresAt: new Date(Date.now() + 60_000) });
 let ranAgain = false;
-const blocked = await trackRun("subscriptionRenewals", async () => { ranAgain = true; });
+const blocked = await trackRun("retryFailedPayments", async () => { ranAgain = true; });
 assert.equal(ranAgain, false);
-assert.deepEqual(blocked, { skipped: true, reason: "already-running", jobName: "subscriptionRenewals" });
+assert.deepEqual(blocked, { skipped: true, reason: "already-running", jobName: "retryFailedPayments" });
 console.log("PASS: a job with a live lease held elsewhere is skipped");
 
 // ── expired lease is reclaimed (timed_out) and job runs ──────────────────
@@ -159,7 +159,7 @@ console.log("PASS: heartbeat extends the lease; a long healthy job is not reclai
 
 // ── different jobs never contend ─────────────────────────────────────────
 reset();
-const [a, b] = await Promise.all([trackRun("reconciliation", async () => "A"), trackRun("subscriptionRenewals", async () => "B")]);
+const [a, b] = await Promise.all([trackRun("reconciliation", async () => "A"), trackRun("expirePaymentWindows", async () => "B")]);
 assert.deepEqual([a, b], ["A", "B"]);
 console.log("PASS: locks are scoped per jobName");
 
@@ -222,7 +222,7 @@ assert.equal(await trackRun("reconciliation", async () => "next"), "next");
 
 // ── every cron script and the automation runner use trackRun ─────────────
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-for (const file of ["cron/expirePaymentWindows.js", "cron/reconciliationCron.js", "cron/retryFailedPayments.js", "cron/subscriptionRenewals.js", "cron/processEmailOutbox.js", "cron/appointmentLifecycleSweep.js", "automation/cronJobs.js"]) {
+for (const file of ["cron/expirePaymentWindows.js", "cron/reconciliationCron.js", "cron/retryFailedPayments.js", "cron/processEmailOutbox.js", "cron/appointmentLifecycleSweep.js", "automation/cronJobs.js"]) {
   assert.match(fs.readFileSync(path.join(root, file), "utf8"), /trackRun\(/, `${file} must go through the locked run tracker`);
 }
 console.log("PASS: every cron script and the automation runner go through the same locked trackRun()");

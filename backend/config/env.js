@@ -52,13 +52,27 @@ const positiveInt = (value, fallback) => {
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 };
 
+export const parseCorsOrigins = (raw) => {
+  const list = String(raw || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return Object.freeze(list.length > 0 ? list : ["http://localhost:5173"]);
+};
+
+const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGIN || "http://localhost:5173");
+
 export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 5000),
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
-  corsOrigin: process.env.CORS_ORIGIN || "http://localhost:5173",
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
+  refreshTokenExpiresDays: positiveInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS, 7),
+  fileSigningSecret: process.env.FILE_SIGNING_SECRET || process.env.JWT_SECRET,
+  redisUrl: String(process.env.REDIS_URL || "").trim(),
+  corsOrigin: corsOrigins[0],
+  corsOrigins,
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
   rateLimitMax: Number(process.env.RATE_LIMIT_MAX || 2500),
   publicRateLimitWindowMs: Number(process.env.PUBLIC_RATE_LIMIT_WINDOW_MS || 60 * 1000),
@@ -132,8 +146,9 @@ export const env = Object.freeze({
     senderName: process.env.BREVO_SENDER_NAME || "MediCore",
     otpTemplateId: process.env.BREVO_OTP_TEMPLATE_ID || "",
   },
-  frontendUrl: process.env.FRONTEND_URL || process.env.CORS_ORIGIN || "http://localhost:5173",
+  frontendUrl: process.env.FRONTEND_URL || corsOrigins[0] || "http://localhost:5173",
   seoSiteUrl: process.env.SEO_SITE_URL || process.env.FRONTEND_URL || "",
+  googleClientId: String(process.env.GOOGLE_CLIENT_ID || "").trim(),
   privacyContactEmail: process.env.PRIVACY_CONTACT_EMAIL || "",
   grievanceContactEmail: process.env.GRIEVANCE_CONTACT_EMAIL || "",
   legalContactEmail: process.env.LEGAL_CONTACT_EMAIL || "",

@@ -204,6 +204,10 @@ export function validateProductionConfig(source = process.env) {
     problems.push(`STORAGE_DRIVER="${storageDriver}" is not a supported driver (use "s3" or "local")`);
   }
 
+  for (const problem of validateCommonConfig(source)) {
+    if (!problems.includes(problem)) problems.push(problem);
+  }
+
   return problems;
 }
 
@@ -236,6 +240,31 @@ export function validateCommonConfig(source = process.env) {
   }
   if (aiKey === AI_PROVIDER_KEYS.GEMINI && !String(source.GEMINI_API_KEY || "").trim()) {
     problems.push("AI_TEXT_PROVIDER=gemini requires GEMINI_API_KEY");
+  }
+  if (source.PORT !== undefined && String(source.PORT).trim() !== "") {
+    const port = Number(source.PORT);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      problems.push(`PORT="${source.PORT}" must be an integer between 1 and 65535`);
+    }
+  }
+  if (source.BCRYPT_SALT_ROUNDS !== undefined && String(source.BCRYPT_SALT_ROUNDS).trim() !== "") {
+    const rounds = Number(source.BCRYPT_SALT_ROUNDS);
+    if (!Number.isInteger(rounds) || rounds < 8 || rounds > 15) {
+      problems.push(`BCRYPT_SALT_ROUNDS="${source.BCRYPT_SALT_ROUNDS}" must be an integer between 8 and 15`);
+    }
+  }
+  for (const key of ["RATE_LIMIT_WINDOW_MS", "RATE_LIMIT_MAX", "PUBLIC_RATE_LIMIT_WINDOW_MS", "PUBLIC_RATE_LIMIT_MAX", "PAYMENT_WINDOW_MINUTES"]) {
+    if (source[key] !== undefined && String(source[key]).trim() !== "") {
+      const val = Number(source[key]);
+      if (!Number.isFinite(val) || val <= 0) {
+        problems.push(`${key}="${source[key]}" must be a positive number`);
+      }
+    }
+  }
+  if (source.REDIS_URL !== undefined && String(source.REDIS_URL).trim() !== "") {
+    if (!/^rediss?:\/\//i.test(String(source.REDIS_URL).trim())) {
+      problems.push('REDIS_URL must start with "redis://" or "rediss://"');
+    }
   }
   return problems;
 }

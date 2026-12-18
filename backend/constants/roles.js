@@ -11,6 +11,7 @@
 export const ROLES = Object.freeze({
   SUPER_ADMIN: "super_admin",
   DOCTOR: "doctor",
+  STAFF: "staff",
   PATIENT: "patient",
 });
 
@@ -27,5 +28,6 @@ export const ADMIN_ROLES = Object.freeze([ROLES.SUPER_ADMIN]);
 export const ROLE_RANK = Object.freeze({
   [ROLES.SUPER_ADMIN]: 100,
   [ROLES.DOCTOR]: 50,
+  [ROLES.STAFF]: 30,
   [ROLES.PATIENT]: 10,
 });

@@ -1,5 +1,6 @@
 import { assertDoctorPatientRecordAccess, buildSharedReportFilter } from "../services/clinicalAccessService.js";
 import AIDraft from "../models/AIDraft.js";
+import AdminActivityLog from "../models/AdminActivityLog.js";
 import Appointment from "../models/Appointment.js";
 import Certificate from "../models/Certificate.js";
 import Doctor from "../models/Doctor.js";
@@ -962,11 +963,6 @@ export const generativeAssistant = {
     return respond({ content, generatedBy, disclaimer: DISCLAIMERS.doctorDraft });
   },
 
-  async subscriptionAdvisor(subscriptionIntelligenceData) {
-    const { content, generatedBy } = await generateText({ promptKey: "subscriptionAdvisor", context: subscriptionIntelligenceData });
-    return respond({ content, generatedBy, disclaimer: DISCLAIMERS.doctorDraft });
-  },
-
   async growthAdvisor(practiceAnalyticsData) {
     const { content, generatedBy } = await generateText({ promptKey: "growthAdvisor", context: practiceAnalyticsData });
     return respond({ content, generatedBy, disclaimer: DISCLAIMERS.doctorDraft });
@@ -991,6 +987,35 @@ export const generativeAssistant = {
     draft.approvedAt = new Date();
     draft.approvedBy = userId;
     await draft.save();
+
+    await AdminActivityLog.create({
+      actorId: userId,
+      action: "ai_draft_approved",
+      resourceType: "AIDraft",
+      resourceId: String(draft._id),
+      severity: "info",
+      metadata: { promptKey: draft.promptKey, scope: draft.scope, edited: draft.edited },
+    }).catch(() => {});
+
+    return draft;
+  },
+
+  async discardDraft({ draftId, userId, reason = "" }) {
+    const draft = await AIDraft.findById(draftId);
+    if (!draft) throw new AppError("Draft not found", 404);
+    if (String(draft.createdBy) !== String(userId)) throw new AppError("Not authorized to discard this draft", 403);
+
+    draft.status = "discarded";
+    await draft.save();
+
+    await AdminActivityLog.create({
+      actorId: userId,
+      action: "ai_draft_discarded",
+      resourceType: "AIDraft",
+      resourceId: String(draft._id),
+      severity: "info",
+      metadata: { promptKey: draft.promptKey, reason: String(reason || "").slice(0, 200) },
+    }).catch(() => {});
 
     return draft;
   },

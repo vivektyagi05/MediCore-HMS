@@ -290,12 +290,6 @@ export const PROMPTS = {
     instructions:
       "Given a doctor's real Verification Center data (verification status, required documents and their upload/verification state, expiring/expired documents, verification notes), explain in plain language exactly what is outstanding and what to do next. Use only the supplied document labels and statuses; never invent a document type or status not present in the data.",
   },
-  subscriptionAdvisor: {
-    label: "Subscription Advisor",
-    scope: "doctor",
-    instructions:
-      "Given a doctor's real subscription usage data (current plan, and AI/patient/appointment/storage usage against that plan's real limits), point out any usage approaching or over its limit and suggest whether the current plan still fits. Use only the supplied usage figures and limits; never invent a metric or plan not present in the data.",
-  },
   growthAdvisor: {
     label: "Growth Advisor",
     scope: "doctor",

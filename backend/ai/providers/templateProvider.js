@@ -476,26 +476,6 @@ function renderVerificationAdvisor(context) {
   };
 }
 
-function renderSubscriptionAdvisor(context) {
-  const { currentPlan, usage } = context;
-  const bullets = [];
-  bullets.push(`You're currently on the ${currentPlan?.planName || "Free"} plan.`);
-  const usageEntries = Object.entries(usage || {});
-  const nearLimit = usageEntries.filter(([, v]) => v?.limit && v.used / v.limit >= 0.8);
-  const overLimit = usageEntries.filter(([, v]) => v?.limit && v.used > v.limit);
-  if (overLimit.length) {
-    bullets.push(`Over plan limit: ${overLimit.map(([k, v]) => `${k} (${v.used}/${v.limit})`).join(", ")}. Upgrading would remove this constraint.`);
-  } else if (nearLimit.length) {
-    bullets.push(`Approaching plan limit: ${nearLimit.map(([k, v]) => `${k} (${v.used}/${v.limit})`).join(", ")}.`);
-  } else {
-    bullets.push("Your usage is comfortably within your current plan's limits.");
-  }
-  return {
-    narrative: "Here's how your real usage compares to your current plan's limits.",
-    bullets,
-  };
-}
-
 function renderGrowthAdvisor(context) {
   const { profileVisits, appointmentConversionRate, patientAcquisition, repeatPatients, growthScore } = context;
   const bullets = [];
@@ -1203,7 +1183,6 @@ const RENDERERS = {
   businessAdvisor: renderBusinessAdvisor,
   profileReview: renderProfileReview,
   verificationAdvisor: renderVerificationAdvisor,
-  subscriptionAdvisor: renderSubscriptionAdvisor,
   growthAdvisor: renderGrowthAdvisor,
   missingFieldsAdvisor: renderMissingFieldsAdvisor,
   consultationAssistant: renderConsultationAssistant,

@@ -1,25 +1,15 @@
 // ─────────────────────────────────────────────────────────────────────────
-// PHI/PII minimisation for EXTERNAL generative-AI calls.
+// PHI/PII minimisation & free-text redaction for EXTERNAL generative-AI calls.
 //
-// What this does (and does not) protect — stated precisely so nobody has to
-// guess:
-//
-//  * Direct identifiers under known keys are handled before anything leaves
-//    the server:
-//      - contact / government / financial identifiers (email, phone,
-//        address, date of birth, Aadhaar/insurance/policy/licence numbers,
-//        file paths, ObjectId-style *Id keys) are REMOVED entirely;
-//      - person names (patientName, doctorName, name, ...) are replaced with
-//        stable tokens ([NAME_1], [NAME_2]) and swapped back into the model's
-//        answer locally, so drafts still read naturally but the provider
-//        never receives the real name.
-//
-//  * It does NOT scrub free-text clinical content (doctor notes, symptoms
-//    text, report notes). Those fields are the *purpose* of a clinical-brief
-//    call and cannot be de-identified by key matching. They are only sent
-//    after the calling code has already authorised the caller against the
-//    patient (see services/clinicalAccessService.js), and the data flow is
-//    documented in docs/AI-ARCHITECTURE.md.
+// Controls implemented here:
+//  1. Known sensitive keys (email, phone, address, DOB, Aadhaar, PAN, passport,
+//     insurance/policy/licence numbers, file paths, *Id keys) are REMOVED.
+//  2. Person names under NAME_KEY fields are replaced with reversible tokens
+//     ([NAME_1], [NAME_2], ...) and swapped back locally after generation.
+//  3. Free-text strings (notes, symptoms, questions) are scrubbed by
+//     scrubFreeTextPHI() for embedded emails, phone numbers, Aadhaar-like
+//     12-digit IDs, Indian PAN numbers, IPv4 addresses, and labeled MRN/DOB/SSN
+//     patterns before leaving the server.
 // ─────────────────────────────────────────────────────────────────────────
 
 const NAME_KEY = /^(name|fullName|patientName|doctorName|memberName|userName|contactName|reviewerName|authorName)$/i;
@@ -48,7 +38,9 @@ const DROP_KEY = new RegExp(
     "registrationNumber",
     "filePath",
     "fileUrl",
+    "storageKey",
     "pdfPath",
+    "pdfStorageKey",
     "password",
     "token",
     "secret",
@@ -64,14 +56,45 @@ const ID_KEY = /^(_id|id)$|[a-z0-9]Id$|_id$/;
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
 
+const FREE_TEXT_RULES = [
+  { pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, replacement: "[REDACTED_EMAIL]" },
+  { pattern: /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, replacement: "[REDACTED_AADHAAR]" },
+  { pattern: /\b[A-Z]{5}\d{4}[A-Z]\b/g, replacement: "[REDACTED_PAN]" },
+  { pattern: /\b\d{3}-\d{2}-\d{4}\b/g, replacement: "[REDACTED_SSN]" },
+  { pattern: /\b(?:MRN|UHID|ABHA|DOB)\s*[:#-]?\s*[A-Z0-9/-]{4,24}\b/gi, replacement: "[REDACTED_IDENTIFIER]" },
+  { pattern: /(?:(?:\+|00)\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b|(?:(?:\+|00)\d{1,3}[\s.-]?)?\d{5}[\s.-]?\d{5}\b/g, replacement: "[REDACTED_PHONE]" },
+  { pattern: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, replacement: "[REDACTED_IP]" },
+];
+
+/**
+ * Redact direct PII/PHI identifiers embedded inside free-text clinical notes,
+ * symptom descriptions, or copilot questions.
+ * @param {string} text
+ * @returns {{ text: string, redactions: number }}
+ */
+export function scrubFreeTextPHI(text) {
+  if (typeof text !== "string" || !text) return { text, redactions: 0 };
+  let out = text;
+  let redactions = 0;
+  for (const rule of FREE_TEXT_RULES) {
+    out = out.replace(rule.pattern, () => {
+      redactions += 1;
+      return rule.replacement;
+    });
+  }
+  return { text: out, redactions };
+}
+
 /**
  * @param {unknown} context structured, already-authorised platform data
- * @returns {{ sanitized: unknown, tokens: Map<string,string>, removedKeys: number }}
+ * @param {{ scrubFreeText?: boolean }} [options]
+ * @returns {{ sanitized: unknown, tokens: Map<string,string>, removedKeys: number, redactedStrings: number }}
  */
-export function minimizeForExternalAI(context) {
+export function minimizeForExternalAI(context, { scrubFreeText = true } = {}) {
   const tokens = new Map(); // token -> original value
   const seen = new Map(); // original value -> token (stable per run)
   let removedKeys = 0;
+  let redactedStrings = 0;
 
   const tokenFor = (original) => {
     const trimmed = String(original).trim();
@@ -84,6 +107,12 @@ export function minimizeForExternalAI(context) {
   };
 
   const walk = (value) => {
+    if (typeof value === "string") {
+      if (!scrubFreeText) return value;
+      const scrubbed = scrubFreeTextPHI(value);
+      redactedStrings += scrubbed.redactions;
+      return scrubbed.text;
+    }
     if (Array.isArray(value)) return value.map(walk);
     if (value instanceof Date) return value.toISOString();
     if (isPlainObject(value)) {
@@ -102,7 +131,7 @@ export function minimizeForExternalAI(context) {
     return value;
   };
 
-  return { sanitized: walk(context), tokens, removedKeys };
+  return { sanitized: walk(context), tokens, removedKeys, redactedStrings };
 }
 
 /** Swap name tokens in a model response back to the real values (locally). */

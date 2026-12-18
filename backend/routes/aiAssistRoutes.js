@@ -34,7 +34,6 @@ import {
   getBusinessAdvisor,
   getProfileReview,
   getVerificationAdvisor,
-  getSubscriptionAdvisor,
   getGrowthAdvisor,
   getMissingFieldsAdvisor,
   getScheduleOptimization,
@@ -42,6 +41,11 @@ import {
   listDrafts,
   naturalLanguageSearch,
   summarizeDocument,
+  listAvailableAITools,
+  invokeScopedAITool,
+  discardDraft,
+  searchGroundedKnowledge,
+  getMultiHospitalOperationalInsights,
 } from "../controllers/aiAssistController.js";
 
 const router = Router();
@@ -72,7 +76,6 @@ router.get("/doctor/business/advisor", authorizeRoles(ROLES.DOCTOR), getBusiness
 // Practice Management Platform (Phase D4)
 router.get("/doctor/practice/profile-review", authorizeRoles(ROLES.DOCTOR), getProfileReview);
 router.get("/doctor/practice/verification-advisor", authorizeRoles(ROLES.DOCTOR), getVerificationAdvisor);
-router.get("/doctor/practice/subscription-advisor", authorizeRoles(ROLES.DOCTOR), getSubscriptionAdvisor);
 router.get("/doctor/practice/growth-advisor", authorizeRoles(ROLES.DOCTOR), getGrowthAdvisor);
 router.get("/doctor/practice/missing-fields-advisor", authorizeRoles(ROLES.DOCTOR), getMissingFieldsAdvisor);
 
@@ -99,7 +102,16 @@ router.get("/health-journey/summary", authorizeRoles(ROLES.PATIENT), getHealthJo
 // Shared: communication drafts + draft lifecycle
 router.post("/communications/draft", draftCommunication);
 router.post("/drafts/:draftId/approve", approveDraft);
+router.post("/drafts/:draftId/discard", discardDraft);
 router.get("/drafts", listDrafts);
+
+// Permission-scoped AI Tool Calling & Grounded RAG
+router.get("/tools", listAvailableAITools);
+router.post("/tools/invoke", invokeScopedAITool);
+router.get("/rag/search", searchGroundedKnowledge);
+
+// Admin & Staff Multi-Hospital Operational Insights
+router.get("/multi-hospital/insights", authorizeRoles(ROLES.SUPER_ADMIN, ROLES.STAFF, ROLES.DOCTOR), getMultiHospitalOperationalInsights);
 
 // Admin AI Assistant
 router.get("/admin/brief", authorizeRoles(ROLES.SUPER_ADMIN), getExecutiveBrief);

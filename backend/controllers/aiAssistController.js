@@ -10,6 +10,14 @@ import { ADMIN_ROLES, ROLES } from "../constants/roles.js";
 import { ACTIVE_STATUSES } from "../constants/appointmentStatus.js";
 import { generativeAssistant } from "../ai/generativeAssistant.js";
 import { parseNaturalLanguageQuery } from "../ai/nlSearchParser.js";
+import { invokeScopedTool, listToolsForRole } from "../ai/toolRegistry.js";
+import { retrieveGroundedHospitalContext } from "../ai/clinicalRagService.js";
+import Bed from "../models/Bed.js";
+import EmergencyVisit from "../models/EmergencyVisit.js";
+import LabOrder from "../models/LabOrder.js";
+import MedicineInventory from "../models/MedicineInventory.js";
+import { applyTenantFilter } from "../middleware/tenantMiddleware.js";
+import { prepareClinicalAIContext, PRIVACY_PURPOSES } from "../services/clinicalPrivacyGateway.js";
 import { buildPlatformOverviewData } from "./admin/overviewAdminController.js";
 import { buildPaymentAnalyticsData } from "./paymentController.js";
 import { buildHealthScore, buildPatientTimelineData, computeBMI } from "./patient/patientWorkflowController.js";
@@ -22,7 +30,6 @@ import { userHasPermission } from "../middleware/adminMiddleware.js";
 import {
   buildProfileIntelligence,
   buildVerificationCenter,
-  buildSubscriptionIntelligence,
   buildPracticeAnalytics,
 } from "./doctor/practiceController.js";
 
@@ -164,14 +171,6 @@ export const getVerificationAdvisor = asyncHandler(async (req, res) => {
   const verificationCenterData = buildVerificationCenter(doctor.toObject ? doctor.toObject() : doctor);
   const result = await generativeAssistant.verificationAdvisor(verificationCenterData);
   res.status(200).json({ success: true, data: result, message: "Verification advisor insights generated" });
-});
-
-export const getSubscriptionAdvisor = asyncHandler(async (req, res) => {
-  const doctor = await ensureDoctorProfileForUser(req.user._id);
-  if (!doctor) throw new AppError("Doctor profile not found", 404);
-  const subscriptionIntelligenceData = await buildSubscriptionIntelligence(doctor.toObject ? doctor.toObject() : doctor, req.user._id);
-  const result = await generativeAssistant.subscriptionAdvisor(subscriptionIntelligenceData);
-  res.status(200).json({ success: true, data: result, message: "Subscription advisor insights generated" });
 });
 
 export const getGrowthAdvisor = asyncHandler(async (req, res) => {
@@ -426,4 +425,93 @@ export const naturalLanguageSearch = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json({ success: true, data: { matched: true, ...parsed }, message: "Natural-language search resolved" });
+});
+
+// ------------------------------------------------ Phase 09: Scoped AI Tools, RAG & Multi-Hospital Insights
+export const listAvailableAITools = asyncHandler(async (req, res) => {
+  const tools = listToolsForRole(req.user.role);
+  res.status(200).json({ success: true, data: { tools } });
+});
+
+export const invokeScopedAITool = asyncHandler(async (req, res) => {
+  const { toolName, params } = req.body || {};
+  if (!toolName) throw new AppError("toolName is required", 400);
+  const data = await invokeScopedTool({ req, toolName, params });
+  res.status(200).json({ success: true, data, message: `AI tool '${toolName}' executed safely` });
+});
+
+export const discardDraft = asyncHandler(async (req, res) => {
+  const { draftId } = req.params;
+  const draft = await generativeAssistant.discardDraft({
+    draftId,
+    userId: req.user._id,
+    reason: req.body?.reason || "",
+  });
+  res.status(200).json({ success: true, data: { draft }, message: "AI draft discarded" });
+});
+
+export const searchGroundedKnowledge = asyncHandler(async (req, res) => {
+  const query = String(req.query.q || "").trim();
+  if (!query) throw new AppError("Query parameter 'q' is required", 400);
+  const data = await retrieveGroundedHospitalContext({
+    query,
+    tenantContext: req.tenantContext || {},
+    limit: Math.min(Number(req.query.limit) || 6, 12),
+  });
+  res.status(200).json({ success: true, data, message: "Grounded hospital context retrieved" });
+});
+
+export const getMultiHospitalOperationalInsights = asyncHandler(async (req, res) => {
+  const tenantFilter = applyTenantFilter({}, req.tenantContext, { strict: false });
+  const [beds, activeEmergency, pendingLabs, lowStockMeds] = await Promise.all([
+    Bed.find({ ...tenantFilter, isActive: true }).select("occupancyStatus").lean(),
+    EmergencyVisit.countDocuments({ ...tenantFilter, status: { $in: ["registered", "triaged", "under_treatment"] } }),
+    LabOrder.countDocuments({ ...tenantFilter, status: { $in: ["ordered", "sample_collected", "processing"] } }),
+    MedicineInventory.countDocuments({
+      ...tenantFilter,
+      isActive: true,
+      $expr: { $lte: ["$quantityAvailable", "$reorderLevel"] },
+    }),
+  ]);
+
+  const totalBeds = beds.length;
+  const occupiedBeds = beds.filter((b) => b.occupancyStatus === "occupied").length;
+  const availableBeds = beds.filter((b) => b.occupancyStatus === "available").length;
+  const occupancyPercent = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+
+  const telemetrySummary = await prepareClinicalAIContext({
+    actor: req.user,
+    purpose: PRIVACY_PURPOSES.OPERATIONAL_ANALYTICS,
+    payload: {
+      totalBeds,
+      occupiedBeds,
+      availableBeds,
+      occupancyPercent,
+      activeEmergencyVisits: activeEmergency,
+      pendingLabOrders: pendingLabs,
+      lowStockMedicineBatches: lowStockMeds,
+    },
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      telemetry: telemetrySummary.sanitized,
+      redactionCount: telemetrySummary.metrics?.redactedStrings || 0,
+      insights: [
+        occupancyPercent >= 85
+          ? `Bed capacity warning: ${occupancyPercent}% occupied across scoped facilities (${availableBeds} available).`
+          : `Bed capacity nominal at ${occupancyPercent}% occupancy (${availableBeds} available beds).`,
+        activeEmergency > 0
+          ? `${activeEmergency} active Emergency/Triage visit(s) currently under assessment.`
+          : "No active Emergency/Triage backlog.",
+        pendingLabs > 0
+          ? `${pendingLabs} pending diagnostic lab order(s) awaiting collection or verification.`
+          : "Diagnostic laboratory backlog clear.",
+        lowStockMeds > 0
+          ? `${lowStockMeds} medicine batch(es) are at or below reorder threshold.`
+          : "Pharmacy stock thresholds healthy.",
+      ],
+    },
+  });
 });

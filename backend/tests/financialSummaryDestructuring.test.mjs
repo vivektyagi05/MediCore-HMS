@@ -13,10 +13,9 @@ import assert from "assert";
 const mockAggregateResults = [
   [{ _id: null, totalEarnings: 500, totalPayments: 3, refundedAmount: 0, failedPayments: 0, capturedPayments: 3 }],
   [{ walletBalances: 100 }],
-  [{ recurringRevenue: 50, activeSubscriptions: 2 }],
 ];
 
-// --- BEFORE (the bug): only 2 of 3 destructured correctly ---
+// --- BEFORE (the bug): only 1 of 2 destructured correctly ---
 {
   const [summary, [walletSummary]] = mockAggregateResults;
   const data = summary || { totalEarnings: 0 };
@@ -28,20 +27,16 @@ const mockAggregateResults = [
 }
 console.log("PASS: reproduced the exact bug (proves the test would have caught it)");
 
-// --- AFTER (the fix): all 3 consistently unwrapped ---
+// --- AFTER (the fix): both consistently unwrapped ---
 {
-  const [[summary], [walletSummary], [subscriptionSummary]] = mockAggregateResults;
+  const [[summary], [walletSummary]] = mockAggregateResults;
   const data = summary || { totalEarnings: 0, refundedAmount: 0, failedPayments: 0, capturedPayments: 0, totalPayments: 0 };
   data.walletBalances = walletSummary?.walletBalances || 0;
-  data.recurringRevenue = subscriptionSummary?.recurringRevenue || 0;
-  data.activeSubscriptions = subscriptionSummary?.activeSubscriptions || 0;
 
   assert.strictEqual(data.totalEarnings, 500);
   const roundTripped = JSON.parse(JSON.stringify(data));
   assert.strictEqual(roundTripped.totalEarnings, 500);
   assert.strictEqual(roundTripped.walletBalances, 100);
-  assert.strictEqual(roundTripped.recurringRevenue, 50);
-  assert.strictEqual(roundTripped.activeSubscriptions, 2);
 }
 console.log("PASS: fixed destructuring survives JSON round-trip with every field intact");
 

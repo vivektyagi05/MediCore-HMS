@@ -1,5 +1,5 @@
-// Regression test for Phase 20 (feature toggles): five seeded, admin-editable
-// toggles -- wallet_system, subscriptions, reviews, chat, ai_features -- had
+// Regression test for Phase 20 (feature toggles): four seeded, admin-editable
+// toggles -- wallet_system, reviews, chat, ai_features -- had
 // NO runtime consumer at all before this fix. Switching any of them off in
 // the admin UI changed nothing about what a patient or doctor could
 // actually do; rolloutPercentage was stored and shown but never consulted.
@@ -72,12 +72,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
 assert.match(read("routes/financeRoutes.js"), /requireFeatureEnabled\("wallet_system"/);
-assert.match(read("routes/financeRoutes.js"), /requireFeatureEnabled\("subscriptions"/);
 assert.match(read("routes/patient/workflowRoutes.js"), /requireFeatureEnabled\("reviews"/);
 assert.match(read("services/chat/chatEngine.js"), /isFeatureEnabled\("chat"/);
 assert.match(read("routes/aiRoutes.js"), /requireFeatureEnabled\("ai_features"/);
 assert.match(read("routes/aiAssistRoutes.js"), /requireFeatureEnabled\("ai_features"/);
-console.log("PASS: wallet_system, subscriptions, reviews, chat, and ai_features each gate a real route/socket entry point");
+console.log("PASS: wallet_system, reviews, chat, and ai_features each gate a real route/socket entry point");
 
 // ── admin AI tooling stays reachable even when patient-facing AI is off ──
 const aiRoutesSrc = read("routes/aiRoutes.js");

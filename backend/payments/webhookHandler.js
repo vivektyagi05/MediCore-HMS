@@ -15,7 +15,6 @@ import WalletRecharge from "../models/WalletRecharge.js";
 import { settleRechargeFromProviderPayment } from "./walletRechargeService.js";
 import RefundRequest from "../models/RefundRequest.js";
 import { env } from "../config/env.js";
-import { subscriptionService } from "./subscriptionService.js";
 import { paymentDeps } from "./paymentDeps.js";
 import { TRIGGER_TYPES } from "../automation-studio/triggerRegistry.js";
 import {
@@ -54,7 +53,7 @@ export const verifyWebhookSignature = (rawBody, signature, secret = webhookConfi
 // -------------------------------------------------------- payload minimisation
 // Provider payloads carry patient e-mail, phone, card/VPA/bank details. Only the
 // fields the processor needs are persisted; they are all that retries replay.
-const ENTITY_KEEP = ["id", "entity", "amount", "currency", "status", "order_id", "payment_id", "subscription_id", "invoice_id", "method", "captured", "error_code", "error_source", "error_step", "error_reason", "created_at", "speed_processed", "speed_requested", "receipt"];
+const ENTITY_KEEP = ["id", "entity", "amount", "currency", "status", "order_id", "payment_id", "invoice_id", "method", "captured", "error_code", "error_source", "error_step", "error_reason", "created_at", "speed_processed", "speed_requested", "receipt"];
 const pickEntity = (entity, extra = []) => {
   if (!entity || typeof entity !== "object") return undefined;
   const out = {};
@@ -66,7 +65,6 @@ export const sanitizeWebhookPayload = (event) => {
   const clean = {};
   if (payload.payment?.entity) clean.payment = { entity: pickEntity(payload.payment.entity) };
   if (payload.refund?.entity) clean.refund = { entity: pickEntity(payload.refund.entity, ["notes"]) };
-  if (payload.subscription?.entity) clean.subscription = { entity: pickEntity(payload.subscription.entity, ["plan_id", "current_start", "current_end", "paid_count"]) };
   return { event: event?.event, entity: event?.entity, created_at: event?.created_at, account_id: event?.account_id, payload: clean };
 };
 
@@ -86,14 +84,11 @@ export const validateEventShape = (event) => {
   if (event.event.startsWith("refund.") && !isNonEmptyString(event.payload.refund?.entity?.id)) {
     throw new PermanentWebhookError("Refund event is missing the refund id", "invalid_event");
   }
-  if (event.event.startsWith("subscription.") && !isNonEmptyString(event.payload.subscription?.entity?.id)) {
-    throw new PermanentWebhookError("Subscription event is missing the subscription id", "invalid_event");
-  }
 };
 
 export const deriveEventId = (event, headerId, rawBody) => {
   if (isNonEmptyString(headerId)) return `rzp:${headerId}`;
-  const entity = event?.payload?.payment?.entity || event?.payload?.refund?.entity || event?.payload?.subscription?.entity;
+  const entity = event?.payload?.payment?.entity || event?.payload?.refund?.entity;
   if (event?.event && (entity?.id || event?.created_at)) return `${event.event}:${entity?.id || event.created_at}`;
   return `sha256:${crypto.createHash("sha256").update(rawBody).digest("hex")}`;
 };
@@ -141,17 +136,7 @@ const handleCaptured = async (entity) => {
       }
       return `recharge_${settled.outcome}`;
     }
-    // F-001: a provider capture for a SUBSCRIPTION order (webhook may beat the browser).
-    // Reached only when NO appointment payment or attempt owns this order.
-    const subscription = await subscriptionService.findByGatewayOrder(entity.order_id);
-    if (!subscription) return "ignored_unknown_order";
-    if (!fields.hasAmount || !fields.hasCurrency) throw new PermanentWebhookError("Captured webhook is missing amount or currency", "invalid_event");
-    if (fields.amount !== toPaise(subscription.amount) || fields.currency !== String(subscription.currency).toUpperCase()) {
-      throw new PermanentWebhookError("Captured webhook did not match the authoritative subscription amount or currency", "amount_mismatch");
-    }
-    const { finishSubscriptionActivation } = await import("../controllers/financeController.js");
-    await finishSubscriptionActivation(subscription, { gatewayPaymentId: entity.id, source: "webhook", userId: subscription.userId });
-    return "subscription_captured";
+    return "ignored_unknown_order";
   }
 
   const { payment, attempt } = resolved;
@@ -223,10 +208,7 @@ const handleFailed = async (entity) => {
       const settled = await settleRechargeFromProviderPayment({ recharge, entity: { ...entity, status: "failed" }, source: "webhook" });
       return `recharge_${settled.outcome}`;
     }
-    const subscription = await subscriptionService.findByGatewayOrder(entity.order_id);
-    if (!subscription) return "ignored_unknown_order";
-    await subscriptionService.markPaymentFailed({ subscription, gatewayPaymentId: entity.id, reason: "Gateway reported payment.failed", source: "webhook" });
-    return "subscription_failed";
+    return "ignored_unknown_order";
   }
   return applyGatewayFailure({ resolved, orderId: entity.order_id, entity, source: "webhook" });
 };
@@ -238,7 +220,7 @@ const handleFailed = async (entity) => {
  */
 export const processEvent = async (event) => {
   validateEventShape(event);
-  const entity = event.payload?.payment?.entity || event.payload?.refund?.entity || event.payload?.subscription?.entity;
+  const entity = event.payload?.payment?.entity || event.payload?.refund?.entity;
   switch (event.event) {
     case "payment.captured":
       return handleCaptured(entity);
@@ -265,12 +247,6 @@ export const processEvent = async (event) => {
       await settleOutOfBandGatewayRefund({ gatewayPaymentId: entity.payment_id, refund: entity, source: "webhook" });
       return "refund_out_of_band";
     }
-    case "subscription.charged":
-      await subscriptionService.markCharged(entity.subscription_id);
-      return "subscription_charged";
-    case "subscription.cancelled":
-      await subscriptionService.cancel(entity.id);
-      return "subscription_cancelled";
     default:
       return "ignored_unsupported";
   }

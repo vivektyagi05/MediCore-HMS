@@ -44,11 +44,10 @@ function PrivateRoute({ allowedRoles }) {
   if (allowedRoles?.length && !allowedRoles.includes(role)) {
     const dashboardPath =
       role === "super_admin" ? "/admin/dashboard"
-      
+        : role === "staff" ? "/ops/reception"
         : role === "doctor" ? user?.doctorOnboardingStatus === "approved"
             ? "/doctor/dashboard"
             : "/doctor/onboarding"
-
           : role === "patient"
             ? "/patient/dashboard"
             : "/login";

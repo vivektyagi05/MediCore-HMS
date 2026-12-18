@@ -70,7 +70,7 @@ const SEVERITY_DOT = { info: "bg-blue-500", warning: "bg-amber-500", critical: "
 
 function GrowthBadge({ value }) {
   if (value === null || value === undefined) {
-    return <span className="text-xs font-semibold text-slate-400">No prior-week data</span>;
+    return <span className="text-xs font-semibold text-slate-600">No prior-week data</span>;
   }
   const isUp = value >= 0;
   const Icon = isUp ? TrendingUp : TrendingDown;
@@ -175,7 +175,7 @@ function AdminDashboard() {
             <StatusBadge tone={system.database?.healthy ? "success" : "danger"}>
               {system.database?.healthy ? "Platform operational" : `Database ${system.database?.state || "unknown"}`}
             </StatusBadge>
-            <span className="text-xs font-semibold text-slate-400">Last synchronized {timeAgo(data?.fetchedAt)}</span>
+            <span className="text-xs font-semibold text-slate-600">Last synchronized {timeAgo(data?.fetchedAt)}</span>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -184,16 +184,16 @@ function AdminDashboard() {
             <p
               className={`text-2xl font-black ${
                 platformHealth.score == null
-                  ? "text-slate-400"
+                  ? "text-slate-600"
                   : platformHealth.score >= 80
-                    ? "text-emerald-600"
+                    ? "text-emerald-700"
                     : platformHealth.score >= 50
-                      ? "text-amber-600"
-                      : "text-rose-600"
+                      ? "text-amber-800"
+                      : "text-rose-700"
               }`}
             >
               {platformHealth.score ?? "N/A"}
-              {platformHealth.score != null && <span className="text-sm font-bold text-slate-400">/100</span>}
+              {platformHealth.score != null && <span className="text-sm font-bold text-slate-600">/100</span>}
             </p>
           </div>
           <Button onClick={loadAll} isLoading={isLoading}>
@@ -301,7 +301,7 @@ function AdminDashboard() {
                         {item.recommendedAction && (
                           <p className="mt-1 text-xs font-semibold text-royal-600">Recommended: {item.recommendedAction}</p>
                         )}
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-slate-600">
                           {item.owner ? `Owner: ${item.owner} · ` : "Unassigned · "}
                           {timeAgo(item.createdAt)}
                           {item.sla?.state === "overdue" && " · Past SLA"}
@@ -328,10 +328,10 @@ function AdminDashboard() {
         {finance ? (
           <Card title="Financial Snapshot" action={<Button to="/admin/finance" variant="secondary" size="sm">Open</Button>}>
             <div className="space-y-2 text-sm">
-              <p className="flex justify-between"><span className="text-slate-500">Net revenue</span><span className="font-bold text-slate-900">{formatCurrency(finance.overview.netRevenue)}</span></p>
-              <p className="flex justify-between"><span className="text-slate-500">Refunded</span><span className="font-bold text-slate-900">{formatCurrency(finance.overview.refundedAmount)}</span></p>
-              <p className="flex justify-between"><span className="text-slate-500">Outstanding</span><span className="font-bold text-amber-600">{formatCurrency(finance.overview.outstandingAmount)}</span></p>
-              <p className="flex justify-between"><span className="text-slate-500">Failed payments</span><span className="font-bold text-rose-600">{finance.overview.failedCount}</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Net revenue</span><span className="font-bold text-slate-900">{formatCurrency(finance.overview.netRevenue)}</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Refunded</span><span className="font-bold text-slate-900">{formatCurrency(finance.overview.refundedAmount)}</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Outstanding</span><span className="font-bold text-amber-800">{formatCurrency(finance.overview.outstandingAmount)}</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Failed payments</span><span className="font-bold text-rose-700">{finance.overview.failedCount}</span></p>
             </div>
           </Card>
         ) : (
@@ -354,9 +354,9 @@ function AdminDashboard() {
         {reputation ? (
           <Card title="Reputation" action={<Button to="/admin/reviews" variant="secondary" size="sm">Open</Button>}>
             <div className="space-y-2 text-sm">
-              <p className="flex justify-between"><span className="text-slate-500">Average rating</span><span className="font-bold text-slate-900">{reputation.averageRating ?? "N/A"} / 5</span></p>
-              <p className="flex justify-between"><span className="text-slate-500">Negative reviews</span><span className="font-bold text-rose-600">{reputation.negativeCount}</span></p>
-              <p className="flex justify-between"><span className="text-slate-500">Unreplied reviews</span><span className="font-bold text-amber-600">{reputation.unrepliedCount}</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Average rating</span><span className="font-bold text-slate-900">{reputation.averageRating ?? "N/A"} / 5</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Negative reviews</span><span className="font-bold text-rose-700">{reputation.negativeCount}</span></p>
+              <p className="flex justify-between"><span className="text-slate-600">Unreplied reviews</span><span className="font-bold text-amber-800">{reputation.unrepliedCount}</span></p>
               {reputation.doctorsNeedingAttention.length > 0 && (
                 <p className="text-xs font-semibold text-royal-600">{reputation.doctorsNeedingAttention.length} doctor(s) need reputation attention</p>
               )}
@@ -373,10 +373,10 @@ function AdminDashboard() {
           {workflow ? (
             <Card title="Workflow / Automation Health" action={<Button to="/admin/monitoring" variant="secondary" size="sm">Open</Button>}>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <p className="flex flex-col"><span className="text-slate-500">Failed executions today</span><span className="font-bold text-rose-600">{workflow.failedExecutionsToday}</span></p>
-                <p className="flex flex-col"><span className="text-slate-500">Past SLA</span><span className="font-bold text-amber-600">{workflow.slaBreaches}</span></p>
-                <p className="flex flex-col"><span className="text-slate-500">Assignment conflicts</span><span className="font-bold text-slate-900">{workflow.assignmentConflicts}</span></p>
-                <p className="flex flex-col"><span className="text-slate-500">Published flows</span><span className="font-bold text-slate-900">{workflow.publishedFlows} / {workflow.totalFlows}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Failed executions today</span><span className="font-bold text-rose-700">{workflow.failedExecutionsToday}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Past SLA</span><span className="font-bold text-amber-800">{workflow.slaBreaches}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Assignment conflicts</span><span className="font-bold text-slate-900">{workflow.assignmentConflicts}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Published flows</span><span className="font-bold text-slate-900">{workflow.publishedFlows} / {workflow.totalFlows}</span></p>
               </div>
             </Card>
           ) : (
@@ -386,10 +386,10 @@ function AdminDashboard() {
           {governance ? (
             <Card title="Process Governance" action={<Button to="/admin/process-governance" variant="secondary" size="sm">Open</Button>}>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <p className="flex flex-col"><span className="text-slate-500">Governance status</span><span className="font-bold text-slate-900">{governance.governanceHealth}</span></p>
-                <p className="flex flex-col"><span className="text-slate-500">Pending approval</span><span className="font-bold text-amber-600">{governance.kpis.pendingApproval}</span></p>
-                <p className="flex flex-col"><span className="text-slate-500">Violations</span><span className="font-bold text-rose-600">{governance.kpis.governanceViolations}</span></p>
-                <p className="flex flex-col"><span className="text-slate-500">Governed processes</span><span className="font-bold text-slate-900">{governance.kpis.governedProcesses}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Governance status</span><span className="font-bold text-slate-900">{governance.governanceHealth}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Pending approval</span><span className="font-bold text-amber-800">{governance.kpis.pendingApproval}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Violations</span><span className="font-bold text-rose-700">{governance.kpis.governanceViolations}</span></p>
+                <p className="flex flex-col"><span className="text-slate-600">Governed processes</span><span className="font-bold text-slate-900">{governance.kpis.governedProcesses}</span></p>
               </div>
             </Card>
           ) : (
@@ -474,11 +474,11 @@ function AdminDashboard() {
       {/* Growth strip */}
       <div className="grid gap-6 sm:grid-cols-3">
         <Card title="Patient Growth">
-          <p className="text-2xl font-black text-slate-950">{executive.today?.newPatients ?? 0} <span className="text-sm font-bold text-slate-400">new today</span></p>
+          <p className="text-2xl font-black text-slate-950">{executive.today?.newPatients ?? 0} <span className="text-sm font-bold text-slate-600">new today</span></p>
           <div className="mt-2"><GrowthBadge value={growth.patientsWeekOverWeek} /></div>
         </Card>
         <Card title="Doctor Growth">
-          <p className="text-2xl font-black text-slate-950">{executive.today?.newDoctors ?? 0} <span className="text-sm font-bold text-slate-400">new today</span></p>
+          <p className="text-2xl font-black text-slate-950">{executive.today?.newDoctors ?? 0} <span className="text-sm font-bold text-slate-600">new today</span></p>
           <div className="mt-2"><GrowthBadge value={growth.doctorsWeekOverWeek} /></div>
         </Card>
         <Card title="AI Requests Today">

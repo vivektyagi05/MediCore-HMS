@@ -6,7 +6,7 @@ import { resolveServiceRole, shouldRunScheduler, validateProductionConfig } from
 assert.strictEqual(await startFinancialScheduler({ enabled: false }), false);
 assert.strictEqual(getSchedulerStatus().enabled, false, "disabled scheduler must not claim to be running");
 const names = FINANCIAL_JOBS.map((j) => j.name);
-for (const required of ["processEmailOutbox", "expirePaymentWindows", "retryFailedPayments", "reconciliation", "subscriptionRenewals", "appointmentLifecycleSweep"]) {
+for (const required of ["processEmailOutbox", "expirePaymentWindows", "retryFailedPayments", "reconciliation", "appointmentLifecycleSweep"]) {
   assert.ok(names.includes(required), `${required} must be scheduled`);
 }
 

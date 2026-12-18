@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useRealtime } from "../context/RealtimeContext";
 
-const FINANCE_EVENTS = ["finance:changed", "payment:captured", "payment:refund", "practice:subscription-updated", "practice:invoice-generated"];
+const FINANCE_EVENTS = ["finance:changed", "payment:captured", "payment:refund", "practice:invoice-generated"];
 
 /**
  * F-011 / F-024: keeps a financial screen consistent with the server.

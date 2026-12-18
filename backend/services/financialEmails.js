@@ -37,16 +37,6 @@ export const financialEmails = {
     subject: "Refund processed",
     html: wrap(user?.name, [`A refund of <strong>${money(amount, payment.currency)}</strong> has been processed for your payment.`, "Depending on the original payment method it may take a few business days to appear."]),
   }),
-  subscriptionActivated: ({ subscription, user }) => enqueueEmail({
-    eventKey: `subscription:activated:${subscription.gatewayPaymentId}`, to: user?.email, recipientId: user?._id, entityType: "subscription", entityId: subscription._id,
-    subject: "Your MediCore subscription is active",
-    html: wrap(user?.name, [`Payment of <strong>${money(subscription.amount, subscription.currency)}</strong> was confirmed and <strong>${esc(subscription.planName)}</strong> is now active.`, subscription.currentPeriodEnd ? `Current period ends ${esc(new Date(subscription.currentPeriodEnd).toDateString())}.` : ""]),
-  }),
-  subscriptionPaymentFailed: ({ subscription, user }) => enqueueEmail({
-    eventKey: `subscription:failed:${subscription._id}:${subscription.gatewayOrderId}`, to: user?.email, recipientId: user?._id, entityType: "subscription", entityId: subscription._id,
-    subject: "Your MediCore subscription payment did not go through",
-    html: wrap(user?.name, [`The payment for <strong>${esc(subscription.planName)}</strong> was not completed, so the plan has not been activated or renewed.`, "You can try again from Billing."]),
-  }),
   withdrawalManuallySettled: ({ withdrawal, user }) => enqueueEmail({
     eventKey: `withdrawal:manual_settled:${withdrawal._id}`, to: user?.email, recipientId: user?._id, entityType: "withdrawal", entityId: withdrawal._id,
     subject: "Withdrawal recorded as settled",

@@ -18,12 +18,14 @@ import { runExpirePaymentWindows } from "./expirePaymentWindows.js";
 import { runRetryFailedPayments } from "./retryFailedPayments.js";
 import { runRecoverPaymentEvents } from "./recoverPaymentEvents.js";
 import { runReconciliationCron } from "./reconciliationCron.js";
-import { runSubscriptionRenewals } from "./subscriptionRenewals.js";
 import { runProcessEmailOutbox } from "./processEmailOutbox.js";
 import { runAppointmentLifecycleSweep } from "./appointmentLifecycleSweep.js";
+import { runProcessBackgroundJobs } from "./processBackgroundJobs.js";
+import { automationCronJobs } from "../automation/cronJobs.js";
+import { registerDefaultJobHandlers, runLowStockSweep } from "../services/backgroundJobHandlers.js";
 import { env } from "../config/env.js";
 import { logger } from "../utils/logger.js";
-import { drainInFlightRuns, verifyLockIndex } from "../utils/cronRunTracker.js";
+import { drainInFlightRuns, trackRun, verifyLockIndex } from "../utils/cronRunTracker.js";
 
 const MINUTE = 60 * 1000;
 export const FINANCIAL_JOBS = Object.freeze([
@@ -33,7 +35,24 @@ export const FINANCIAL_JOBS = Object.freeze([
   { name: "retryFailedPayments", everyMs: 5 * MINUTE, run: runRetryFailedPayments },
   { name: "appointmentLifecycleSweep", everyMs: 5 * MINUTE, run: runAppointmentLifecycleSweep },
   { name: "reconciliation", everyMs: 15 * MINUTE, run: runReconciliationCron },
-  { name: "subscriptionRenewals", everyMs: 60 * MINUTE, run: runSubscriptionRenewals },
+  {
+    name: "processBackgroundJobs",
+    everyMs: 1 * MINUTE,
+    run: async () => {
+      registerDefaultJobHandlers();
+      return runProcessBackgroundJobs();
+    },
+  },
+  {
+    name: "automationSweep",
+    everyMs: 5 * MINUTE,
+    run: () => automationCronJobs.runAll({ triggeredBy: "scheduler" }),
+  },
+  {
+    name: "lowStockAlertSweep",
+    everyMs: 15 * MINUTE,
+    run: () => trackRun("inventory:lowStockAlertSweep", runLowStockSweep, { triggeredBy: "scheduler" }),
+  },
 ]);
 
 const state = new Map(); // name -> { lastStartedAt, lastFinishedAt, lastOk, lastError, running }
@@ -72,6 +91,13 @@ const tick = async (job) => {
 const launchTick = (job) => {
   const promise = tick(job).finally(() => activeTicks.delete(promise));
   activeTicks.add(promise);
+};
+
+export const triggerSchedulerJobByName = async (jobName) => {
+  const job = FINANCIAL_JOBS.find((j) => j.name === jobName);
+  if (!job) return null;
+  await tick(job);
+  return { name: job.name, ...(state.get(job.name) || {}) };
 };
 
 /**

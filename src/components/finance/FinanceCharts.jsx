@@ -5,7 +5,7 @@
 
 function MiniBarChart({ data = [], valueKey = "totalAmount", labelKey = "month", height = 160, formatValue, barClassName = "fill-blue-500" }) {
   if (!data.length) {
-    return <p className="text-sm font-semibold text-slate-400">No data yet for this period.</p>;
+    return <p className="text-sm font-semibold text-slate-600">No data yet for this period.</p>;
   }
 
   const max = Math.max(...data.map((d) => Number(d[valueKey]) || 0), 1);
@@ -39,7 +39,7 @@ function MiniBarChart({ data = [], valueKey = "totalAmount", labelKey = "month",
       <div className="mt-2 flex justify-between gap-1">
         {data.map((entry, index) => (
           <div key={entry[labelKey] || index} className="flex-1 text-center">
-            <p className="truncate text-[10px] font-bold text-slate-400">{entry[labelKey]}</p>
+            <p className="truncate text-[10px] font-bold text-slate-600">{entry[labelKey]}</p>
             <p className="truncate text-[11px] font-black text-slate-700">
               {formatValue ? formatValue(entry[valueKey]) : entry[valueKey]}
             </p>
@@ -53,7 +53,7 @@ function MiniBarChart({ data = [], valueKey = "totalAmount", labelKey = "month",
 function MiniDonut({ segments = [], size = 140, thickness = 16 }) {
   const total = segments.reduce((sum, s) => sum + (Number(s.value) || 0), 0);
   if (!total) {
-    return <p className="text-sm font-semibold text-slate-400">No data yet.</p>;
+    return <p className="text-sm font-semibold text-slate-600">No data yet.</p>;
   }
 
   const radius = (size - thickness) / 2;
@@ -90,7 +90,7 @@ function MiniDonut({ segments = [], size = 140, thickness = 16 }) {
           <div key={segment.label} className="flex items-center gap-2 text-xs font-bold text-slate-600">
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color || "#2563eb" }} />
             {segment.label}
-            <span className="text-slate-400">{Math.round(((Number(segment.value) || 0) / total) * 100)}%</span>
+            <span className="text-slate-600">{Math.round(((Number(segment.value) || 0) / total) * 100)}%</span>
           </div>
         ))}
       </div>
@@ -100,7 +100,7 @@ function MiniDonut({ segments = [], size = 140, thickness = 16 }) {
 
 function MiniLineChart({ data = [], creditKey = "credit", debitKey = "debit", labelKey = "month", height = 160 }) {
   if (!data.length) {
-    return <p className="text-sm font-semibold text-slate-400">No transactions yet for this period.</p>;
+    return <p className="text-sm font-semibold text-slate-600">No transactions yet for this period.</p>;
   }
 
   const max = Math.max(...data.map((d) => Math.max(Number(d[creditKey]) || 0, Number(d[debitKey]) || 0)), 1);
@@ -123,7 +123,7 @@ function MiniLineChart({ data = [], creditKey = "credit", debitKey = "debit", la
       </svg>
       <div className="mt-2 flex justify-between gap-1">
         {data.map((entry, index) => (
-          <p key={entry[labelKey] || index} className="flex-1 truncate text-center text-[10px] font-bold text-slate-400">
+          <p key={entry[labelKey] || index} className="flex-1 truncate text-center text-[10px] font-bold text-slate-600">
             {entry[labelKey]}
           </p>
         ))}

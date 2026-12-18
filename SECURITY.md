@@ -36,27 +36,16 @@ Because this is a healthcare-domain project:
 
 ## What is actually in place today
 
-- Passwords are hashed with `bcrypt`; sessions use JWTs (`jsonwebtoken`).
-- Role-based access control (admin / doctor / patient) is enforced in
-  backend middleware (`backend/middleware/`), not just hidden in the UI.
-- `helmet` and `express-rate-limit` are applied at the Express app level;
-  see `backend/app.js`.
-- Financial writes (payments, refunds, wallet, payouts) go through
-  explicit state machines with server-side gateway verification — see
-  `docs/architecture/payments-financial-architecture.md` — rather than trusting client-reported
-  outcomes.
-- Environment configuration is validated at boot (`backend/config/productionGuards.js`);
-  the app refuses to start in production without the required secrets set.
+- Passwords are hashed with `bcrypt`; sessions use short-lived access JWTs (`securityVersion` + `sid`) paired with opaque SHA-256 hashed refresh tokens rotated with reuse-family revocation (`backend/models/UserSession.js`, `/api/auth/refresh`, `/api/auth/logout-all`).
+- Role-based & facility-scoped access control (`super_admin`, `staff`, `doctor`, `patient` + `FACILITY_ROLES` / `FACILITY_PERMISSIONS`) is enforced in backend middleware (`backend/middleware/`, `backend/services/tenantAccessService.js`), not hidden in UI.
+- Patient file privacy: `MedicalReport` & `Insurance` documents store opaque `storageKey` objects behind HMAC-signed URLs (`/api/files/signed/:token`), private storage drivers, and `toJSON` path stripping.
+- AI Privacy & Safety: external AI calls pass through `clinicalPrivacyGateway` + `scrubFreeTextPHI`, permission-scoped `toolRegistry.js` with prompt-injection guards, and mandatory clinician `AIDraft` approval (`docs/architecture/AI_SAFETY_ARCHITECTURE.md`).
+- Interoperability: HL7 FHIR R4 exports check `InteroperabilityConsent` and record `AdminActivityLog` audit events.
+- `helmet`, `express-rate-limit` (with optional Redis store), and boot-time `productionGuards.js` enforce fail-fast configuration safety; see `docs/security/THREAT_MODEL.md`.
 
 ## What is explicitly not in place / known limitations
 
-See `docs/REMAINING_RISKS.md` for the current, maintained list. As of this
-writing that includes (non-exhaustive): no independent penetration test or
-SAST/DAST scan has been run; no git-history secret scan has been run; no
-formal security certification (SOC 2, HIPAA compliance audit, PCI-DSS,
-etc.) has been obtained or claimed; the realtime layer's presence-tracking
-and rate limiting are in-process only and not yet safe for multiple backend
-instances; and dependency advisories have not been re-checked (see `docs/REMAINING_RISKS.md`, R-10).
+See `docs/REMAINING_RISKS.md` for the current maintained list: dependency CVEs (`npm audit --omit=dev` flagged runtime advisories requiring upstream bumps), live vendor gateway verification (Razorpay/Brevo/Gemini/S3/ABDM), independent penetration testing, SAST/DAST scanning, and formal HIPAA/DPDP/PCI-DSS/SOC 2 compliance certification have NOT been completed.
 
 Do not treat this project as HIPAA-compliant, PCI-DSS-compliant, or
 production-hardened for real patient or payment data without independently

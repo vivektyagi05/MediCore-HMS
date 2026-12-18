@@ -78,7 +78,7 @@ export default function ServiceDetail() {
 
           <Link
             to="/services"
-            className="mt-5 inline-flex rounded-xl bg-orange-500 px-4 py-3 text-sm font-black"
+            className="mc-btn-pulse mt-5 inline-flex rounded-xl px-4 py-3 text-sm font-black"
           >
             {t("p19.services.back")}
           </Link>
@@ -150,7 +150,7 @@ export default function ServiceDetail() {
         {/* Header */}
         <header className="mt-8 grid gap-8 lg:grid-cols-[1.3fr_.7fr] lg:items-center">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.2em] text-orange-600">
+            <p className="text-xs font-black uppercase tracking-[.2em] text-[#0c7875]">
               {s.category}
             </p>
 
@@ -165,7 +165,7 @@ export default function ServiceDetail() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 to="/doctors"
-                className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-black text-slate-950"
+                className="mc-btn-pulse inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-black"
               >
                 <CalendarDays size={16} />
                 {t("p13.services.explore")}
@@ -268,7 +268,7 @@ export default function ServiceDetail() {
 
                         <Link
                           to={`/doctors/${doctor.id}`}
-                          className="mt-2 inline-flex items-center gap-1 text-xs font-black text-orange-600"
+                          className="mt-2 inline-flex items-center gap-1 text-xs font-black text-[#0c7875]"
                         >
                           {t("p13.services.explore")}
                           <ArrowRight size={12} />
@@ -294,13 +294,13 @@ export default function ServiceDetail() {
                   <Link
                     key={related.id}
                     to={`/services/${related.slug}`}
-                    className="rounded-2xl border bg-white p-5 font-black hover:border-orange-300"
+                    className="rounded-2xl border border-[rgba(58,91,160,0.2)] bg-white p-5 font-black hover:border-[#35c4c0]"
                   >
                     {related.title}
 
                     <ArrowRight
                       size={14}
-                      className="mt-3 text-orange-600"
+                      className="mt-3 text-[#0c7875]"
                     />
                   </Link>
                 ))}

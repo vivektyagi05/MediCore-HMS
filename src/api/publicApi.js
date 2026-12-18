@@ -29,23 +29,23 @@ export const publicApi = {
   getSearchMeta: (params = {}) =>
     apiClient.get("/public/search-meta", { params, cacheTtlMs: 60000 }).then((r) => ({ ...r.data, data: normalizeSearchMeta(r.data?.data) })),
 
-  getDoctorCoverage: (params = {}) =>
-    apiClient.get("/public/doctor-coverage", { params, cacheTtlMs: 120000 }).then((r) => r.data),
+  getDoctorCoverage: (params = {}, config = {}) =>
+    apiClient.get("/public/doctor-coverage", { params, cacheTtlMs: 120000, ...config }).then((r) => r.data),
 
-  getNextAvailability: (doctorId, params = {}) =>
-    apiClient.get("/public/next-availability", { params: { doctorId, ...params }, cacheTtlMs: 30000 }).then((r) => r.data),
+  getNextAvailability: (doctorId, params = {}, config = {}) =>
+    apiClient.get("/public/next-availability", { params: { doctorId, ...params }, cacheTtlMs: 30000, ...config }).then((r) => r.data),
 
-  getDoctorAvailability: (doctorIds) =>
-    apiClient.get("/public/doctor-availability", { params: { doctorIds: doctorIds.join(",") }, cacheTtlMs: 30000 }).then((r) => r.data),
+  getDoctorAvailability: (doctorIds, config = {}) =>
+    apiClient.get("/public/doctor-availability", { params: { doctorIds: doctorIds.join(",") }, cacheTtlMs: 30000, ...config }).then((r) => r.data),
 
-  searchDoctors: (params = {}) =>
-    apiClient.get("/public/doctors", { params }).then((r) => r.data),
+  searchDoctors: (params = {}, config = {}) =>
+    apiClient.get("/public/doctors", { params, ...config }).then((r) => r.data),
 
-  getDoctorProfile: (id) =>
-    apiClient.get(`/public/doctors/${id}`).then((r) => r.data),
+  getDoctorProfile: (id, config = {}) =>
+    apiClient.get(`/public/doctors/${id}`, config).then((r) => r.data),
 
-  getDoctorReviews: (id, params = {}) =>
-    apiClient.get(`/public/doctors/${id}/reviews`, { params }).then((r) => r.data),
+  getDoctorReviews: (id, params = {}, config = {}) =>
+    apiClient.get(`/public/doctors/${id}/reviews`, { params, ...config }).then((r) => r.data),
 
   getTestimonials: () =>
     apiClient.get("/public/testimonials", { cacheTtlMs: 30000 }).then((r) => r.data),
@@ -75,6 +75,12 @@ export const publicApi = {
 
   getHospitalInfo: () =>
     apiClient.get("/public/hospital-info", { cacheTtlMs: 300000 }).then((r) => r.data),
+
+  getFacilities: (params = {}) =>
+    apiClient.get("/public/facilities", { params, cacheTtlMs: 60000 }).then((r) => r.data),
+
+  getFacilityBlueprint: (facilityId) =>
+    apiClient.get(`/public/facilities/${facilityId}/blueprint`, { cacheTtlMs: 30000 }).then((r) => r.data),
 
 
   compareDoctors: (ids) =>

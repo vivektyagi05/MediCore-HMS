@@ -17,10 +17,10 @@ const requestTypes = [
 ];
 
 const statusClass = {
-  pending: "bg-amber-50 text-amber-800 border-amber-200",
+  pending: "bg-[#cba135]/15 text-[#785b12] border-[#cba135]/35",
   in_review: "bg-sky-50 text-sky-800 border-sky-200",
   resolved: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  rejected: "bg-rose-50 text-rose-800 border-rose-200",
+  rejected: "bg-slate-200 text-[#0a1220] border-slate-400",
   cancelled: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
@@ -109,14 +109,14 @@ export default function DataRights() {
       <PublicSection className="pt-12 sm:pt-16">
         <div className="mx-auto max-w-5xl">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-700"><ShieldCheck size={20}/></span>
-            <div><p className="text-xs font-black uppercase tracking-[0.2em] text-orange-600">{t("p16.nav.rights")}</p><h1 className="mt-1 text-3xl font-black text-slate-950 sm:text-4xl">{t("p16.docs.dataRights.title")}</h1></div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e8f0fb] text-[#263e70]"><ShieldCheck size={20}/></span>
+            <div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#0c7875]">{t("p16.nav.rights")}</p><h1 className="mt-1 text-3xl font-black text-slate-950 sm:text-4xl">{t("p16.docs.dataRights.title")}</h1></div>
           </div>
           <p className="mt-5 max-w-3xl text-base leading-8 text-slate-600">{t("p16.docs.dataRights.intro")}</p>
 
           <div className="mt-8 grid gap-5 lg:grid-cols-2">
             <PublicCard className="p-6">
-              <FileText className="text-orange-600" size={22}/>
+              <FileText className="text-[#263e70]" size={22}/>
               <h2 className="mt-4 text-xl font-black text-slate-950">{t("p16.common.accessExport")}</h2>
               <p className="mt-2 text-sm leading-7 text-slate-600">{t("p16.docs.dataRights.sections.access.1")}</p>
               {isAuthenticated ? (
@@ -127,16 +127,16 @@ export default function DataRights() {
 
             {isAuthenticated ? (
               <PublicCard className="p-6">
-                <Trash2 className="text-rose-600" size={22}/>
+                <Trash2 className="text-[#263e70]" size={22}/>
                 <h2 className="mt-4 text-xl font-black text-slate-950">{t("p16.common.submitRequestTitle")}</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">{t("p16.common.requestBound")}</p>
                 <form onSubmit={submitRequest} className="mt-5 space-y-3">
                   <label className="block"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.requestType")}</span><select value={form.requestType} onChange={(e) => setForm((v) => ({ ...v, requestType: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-slate-950">{requestTypes.map(([value,label]) => <option key={value} value={value}>{t(`p16.common.${label}`)}</option>)}</select></label>
-                  <label className="block"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.description")}</span><textarea required minLength={5} maxLength={4000} value={form.description} onChange={(e) => setForm((v) => ({ ...v, description: e.target.value }))} className="min-h-28 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm leading-6 text-slate-950 outline-none focus:border-orange-500" /></label>
-                  {form.requestType === "deletion" && <label className="block"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.password")}</span><input required type="password" autoComplete="current-password" value={form.currentPassword} onChange={(e) => setForm((v) => ({ ...v, currentPassword: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-orange-500" /></label>}
-                  {state.error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{state.error}</div>}
+                  <label className="block"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.description")}</span><textarea required minLength={5} maxLength={4000} value={form.description} onChange={(e) => setForm((v) => ({ ...v, description: e.target.value }))} className="min-h-28 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm leading-6 text-slate-950 outline-none focus:border-[#3a5ba0]" /></label>
+                  {form.requestType === "deletion" && <label className="block"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.password")}</span><input required type="password" autoComplete="current-password" value={form.currentPassword} onChange={(e) => setForm((v) => ({ ...v, currentPassword: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-[#3a5ba0]" /></label>}
+                  {state.error && <div role="alert" className="rounded-xl border border-[#3a5ba0]/30 bg-[#e8f0fb] p-3 text-sm font-semibold text-[#0a1220]">{state.error}</div>}
                   {state.success && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{state.success}</div>}
-                  <button disabled={state.submitting} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-slate-950 disabled:opacity-50"><Send size={16}/>{state.submitting ? t("p16.common.submitting") : t("p16.common.submit")}</button>
+                  <button disabled={state.submitting} className="mc-btn-pulse inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-black disabled:opacity-50"><Send size={16}/>{state.submitting ? t("p16.common.submitting") : t("p16.common.submit")}</button>
                 </form>
               </PublicCard>
             ) : (
@@ -155,21 +155,21 @@ export default function DataRights() {
           </PublicCard>}
 
           <PublicCard className="mt-5 p-6 sm:p-7">
-            <div className="flex items-start gap-3"><MessageSquareWarning className="mt-0.5 shrink-0 text-orange-600" size={22}/><div><h2 className="text-xl font-black text-slate-950">{t("p16.common.grievance")}</h2><p className="mt-2 text-sm leading-7 text-slate-600">{t("p16.docs.dataRights.sections.grievance.1")}</p>{contact?.privacyContactEmail && <p className="mt-2 text-sm font-bold text-slate-700">{t("p16.common.privacyContact")}: <a className="text-orange-700 underline-offset-4 hover:underline" href={`mailto:${contact.privacyContactEmail}`}>{contact.privacyContactEmail}</a></p>}
-              {contact?.grievanceContactEmail && <p className="mt-1 text-sm font-bold text-slate-700">{t("p16.common.grievanceContact")}: <a className="text-orange-700 underline-offset-4 hover:underline" href={`mailto:${contact.grievanceContactEmail}`}>{contact.grievanceContactEmail}</a></p>}</div></div>
+            <div className="flex items-start gap-3"><MessageSquareWarning className="mt-0.5 shrink-0 text-[#0c7875]" size={22}/><div><h2 className="text-xl font-black text-slate-950">{t("p16.common.grievance")}</h2><p className="mt-2 text-sm leading-7 text-slate-600">{t("p16.docs.dataRights.sections.grievance.1")}</p>{contact?.privacyContactEmail && <p className="mt-2 text-sm font-bold text-slate-700">{t("p16.common.privacyContact")}: <a className="text-[#263e70] underline-offset-4 hover:underline" href={`mailto:${contact.privacyContactEmail}`}>{contact.privacyContactEmail}</a></p>}
+              {contact?.grievanceContactEmail && <p className="mt-1 text-sm font-bold text-slate-700">{t("p16.common.grievanceContact")}: <a className="text-[#263e70] underline-offset-4 hover:underline" href={`mailto:${contact.grievanceContactEmail}`}>{contact.grievanceContactEmail}</a></p>}</div></div>
             <form onSubmit={submitGrievance} className="mt-5 grid gap-3 sm:grid-cols-2">
-              <label><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.email")}</span><input required type="email" value={grievance.email} onChange={(e) => setGrievance((v) => ({ ...v, email: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-orange-500"/></label>
-              <label className="sm:col-span-2"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.description")}</span><textarea required minLength={10} maxLength={4000} value={grievance.description} onChange={(e) => setGrievance((v) => ({ ...v, description: e.target.value }))} className="min-h-28 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm leading-6 text-slate-950 outline-none focus:border-orange-500"/></label>
-              {grievanceState.error && <div className="sm:col-span-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700" role="alert">{grievanceState.error}</div>}
+              <label><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.email")}</span><input required type="email" value={grievance.email} onChange={(e) => setGrievance((v) => ({ ...v, email: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-[#3a5ba0]"/></label>
+              <label className="sm:col-span-2"><span className="mb-1.5 block text-sm font-bold text-slate-700">{t("p16.common.description")}</span><textarea required minLength={10} maxLength={4000} value={grievance.description} onChange={(e) => setGrievance((v) => ({ ...v, description: e.target.value }))} className="min-h-28 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm leading-6 text-slate-950 outline-none focus:border-[#3a5ba0]"/></label>
+              {grievanceState.error && <div className="sm:col-span-2 rounded-xl border border-[#3a5ba0]/30 bg-[#e8f0fb] p-3 text-sm font-semibold text-[#0a1220]" role="alert">{grievanceState.error}</div>}
               {grievanceState.success && <div className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700" role="status">{grievanceState.success}</div>}
               <button disabled={grievanceState.submitting} className="inline-flex w-fit items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white disabled:opacity-50"><Send size={16}/>{grievanceState.submitting ? t("p16.common.submitting") : t("p16.common.submit")}</button>
             </form>
           </PublicCard>
 
           <div className="mt-5 flex flex-wrap gap-3 text-sm">
-            <Link to="/privacy-policy" className="font-bold text-orange-700 underline-offset-4 hover:underline">{t("p16.nav.privacy")}</Link>
-            <Link to="/cookie-policy" className="font-bold text-orange-700 underline-offset-4 hover:underline">{t("p16.nav.cookies")}</Link>
-            <Link to="/privacy-preferences" className="font-bold text-orange-700 underline-offset-4 hover:underline">{t("p16.nav.preferences")}</Link>
+            <Link to="/privacy-policy" className="font-bold text-[#263e70] underline-offset-4 hover:underline">{t("p16.nav.privacy")}</Link>
+            <Link to="/cookie-policy" className="font-bold text-[#263e70] underline-offset-4 hover:underline">{t("p16.nav.cookies")}</Link>
+            <Link to="/privacy-preferences" className="font-bold text-[#263e70] underline-offset-4 hover:underline">{t("p16.nav.preferences")}</Link>
           </div>
         </div>
       </PublicSection>

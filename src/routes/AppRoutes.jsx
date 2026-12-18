@@ -13,6 +13,8 @@ const DoctorProfile = lazy(() => import("../pages/public/DoctorProfile"));
 const DoctorCompare = lazy(() => import("../pages/public/DoctorCompare"));
 const Services = lazy(() => import("../pages/public/Services"));
 const ServiceDetail = lazy(() => import("../pages/public/ServiceDetail"));
+const Specialties = lazy(() => import("../pages/public/Specialties"));
+const HowItWorks = lazy(() => import("../pages/public/HowItWorks"));
 const Articles = lazy(() => import("../pages/public/Articles"));
 const ArticleDetail = lazy(() => import("../pages/public/ArticleDetail"));
 const DoctorReputationCenter = lazy(() => import("../pages/doctor/DoctorReputationCenter"));
@@ -124,6 +126,7 @@ const AdminOperationsCommandWorkspace = lazy(() => import("../pages/admin/AdminO
 const AdminWorkflowEngine = lazy(() => import("../pages/admin/AdminWorkflowEngine"));
 const AdminSmartAssignment = lazy(() => import("../pages/admin/AdminSmartAssignment"));
 const AdminAutomationStudio = lazy(() => import("../pages/admin/AdminAutomationStudio"));
+const AdminJobs = lazy(() => import("../pages/admin/AdminJobs"));
 const AdminMonitoringPlatform = lazy(() => import("../pages/admin/AdminMonitoringPlatform"));
 const AdminWorkflowIntelligence = lazy(() => import("../pages/admin/AdminWorkflowIntelligence"));
 const AdminProcessOrchestrator = lazy(() => import("../pages/admin/AdminProcessOrchestrator"));
@@ -161,11 +164,18 @@ lazy(
 );
 const InvoicePreview = lazy(() => import("../pages/invoice/InvoicePreview"));
 const InvoiceHistory = lazy(() => import("../pages/finance/InvoiceHistory"));
-const SubscriptionBilling = lazy(() => import("../pages/finance/SubscriptionBilling"));
 const NotFound = lazy(() => import("../pages/public/NotFound"));
 const AdminFinanceDashboard = lazy(() => import("../pages/payment/AdminFinanceDashboard"));
 const PaymentCheckout = lazy(() => import("../pages/payment/PaymentCheckout"));
 const WalletDashboard = lazy(() => import("../pages/payment/WalletDashboard"));
+const FacilityCommandWorkspace = lazy(() => import("../pages/hospital/FacilityCommandWorkspace"));
+const ReceptionDeskWorkspace = lazy(() => import("../pages/clinicalOps/ReceptionDeskWorkspace"));
+const EmergencyTriageWorkspace = lazy(() => import("../pages/clinicalOps/EmergencyTriageWorkspace"));
+const IpdNursingWorkspace = lazy(() => import("../pages/clinicalOps/IpdNursingWorkspace"));
+const LaboratoryWorkspace = lazy(() => import("../pages/clinicalOps/LaboratoryWorkspace"));
+const PharmacyWorkspace = lazy(() => import("../pages/clinicalOps/PharmacyWorkspace"));
+const PatientInteropAndConsent = lazy(() => import("../pages/patient/PatientInteropAndConsent"));
+const HospitalSpatialWorkspace = lazy(() => import("../pages/spatial/HospitalSpatialWorkspace"));
 
 function AppRoutes() {
   return (
@@ -178,10 +188,13 @@ function AppRoutes() {
           <Route path="/doctors" element={<DoctorSearch />} />
           <Route path="/doctors/compare" element={<DoctorCompare />} />
           <Route path="/doctors/:id" element={<DoctorProfile />} />
+          <Route path="/specialties" element={<Specialties />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/services" element={<Services />} />
           <Route path="/services/:slug" element={<ServiceDetail />} />
           <Route path="/articles" element={<Articles />} />
           <Route path="/articles/:slug" element={<ArticleDetail />} />
+          <Route path="/explore" element={<HospitalSpatialWorkspace mode="public" />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -194,6 +207,7 @@ function AppRoutes() {
           <Route path="/cookie-policy" element={<LegalDocumentPage documentKey="cookie" />} />
           <Route path="/privacy-preferences" element={<PrivacyPreferences />} />
           <Route path="/data-rights" element={<DataRights />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
       <Route element={<PrivateRoute allowedRoles={["super_admin"]} />}>
@@ -234,6 +248,8 @@ function AppRoutes() {
           }
           />
           <Route path="leads" element={<AdminLeads />} />
+          <Route path="facilities" element={<FacilityCommandWorkspace />} />
+          <Route path="digital-twin" element={<HospitalSpatialWorkspace mode="digital_twin" />} />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="mission-control" element={<AdminMissionControl />} />
           <Route path="platform-health" element={<AdminPlatformHealth />} />
@@ -242,6 +258,7 @@ function AppRoutes() {
           <Route path="workflow-engine" element={<AdminWorkflowEngine />} />
           <Route path="smart-assignment" element={<AdminSmartAssignment />} />
           <Route path="automation-studio" element={<AdminAutomationStudio />} />
+          <Route path="jobs" element={<AdminJobs />} />
           <Route path="monitoring" element={<AdminMonitoringPlatform />} />
           <Route path="workflow-intelligence" element={<AdminWorkflowIntelligence />} />
           <Route path="process-orchestrator" element={<AdminProcessOrchestrator />} />
@@ -339,11 +356,6 @@ function AppRoutes() {
     />
 
     <Route
-      path="billing"
-      element={<SubscriptionBilling />}
-    />
-
-    <Route
       path="reviews"
       element={
         <DoctorReviews />
@@ -384,6 +396,8 @@ function AppRoutes() {
       path="practice-settings"
       element={<DoctorPracticeSettings />}
     />
+
+    <Route path="notifications" element={<AdminNotifications />} />
 
   </Route>
 </Route>
@@ -426,8 +440,26 @@ function AppRoutes() {
 
           <Route path="journey" element={<HealthJourney />} />
 
+          <Route path="interoperability" element={<PatientInteropAndConsent />} />
+
+          <Route path="wayfinding" element={<HospitalSpatialWorkspace mode="wayfinding" />} />
+
           <Route path="ai" element={<PatientAIAssistant />} />
 
+          <Route path="notifications" element={<AdminNotifications />} />
+
+        </Route>
+      </Route>
+
+      <Route element={<PrivateRoute allowedRoles={["super_admin", "staff", "doctor"]} />}>
+        <Route path="/ops" element={<DashboardLayout />}>
+          <Route index element={<Navigate to="/ops/reception" replace />} />
+          <Route path="reception" element={<ReceptionDeskWorkspace />} />
+          <Route path="emergency" element={<EmergencyTriageWorkspace />} />
+          <Route path="ipd" element={<IpdNursingWorkspace />} />
+          <Route path="laboratory" element={<LaboratoryWorkspace />} />
+          <Route path="pharmacy" element={<PharmacyWorkspace />} />
+          <Route path="facilities" element={<FacilityCommandWorkspace />} />
         </Route>
       </Route>
 
@@ -446,8 +478,6 @@ function AppRoutes() {
       <Route path="/dashboard" element={<DashboardLayout />}>
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
       </Route>
-
-        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );

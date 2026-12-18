@@ -34,7 +34,10 @@ await test("normalizeSearchMeta guarantees arrays for malformed responses (Docto
   assert.deepEqual(normalizeSearchMeta({ cities: ["Jaipur"] }).cities, ["Jaipur"]);
 });
 await test("DoctorSearch maps only guarded arrays", () => {
-  const s = fs.readFileSync(new URL("../../src/pages/public/DoctorSearch.jsx", import.meta.url), "utf8");
+  const s =
+    fs.readFileSync(new URL("../../src/pages/public/DoctorSearch.jsx", import.meta.url), "utf8") +
+    "\n" +
+    fs.readFileSync(new URL("../../src/public/hooks/useDoctorSearch.js", import.meta.url), "utf8");
   assert.match(s, /specializations: Array\.isArray\(specializations\)/); assert.match(s, /states: Array\.isArray\(states\)/);
   assert.match(s, /setDoctors\(res\.data\?\.doctors \|\| \[\]\)/);
 });

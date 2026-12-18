@@ -63,8 +63,8 @@ export default function PrivacyPreferences() {
       <PublicSection className="pt-12 sm:pt-16">
         <div className="mx-auto max-w-4xl">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-700"><SlidersHorizontal size={20} /></span>
-            <div><p className="text-xs font-black uppercase tracking-[0.2em] text-orange-600">{t("p16.nav.preferences")}</p><h1 className="mt-1 text-3xl font-black text-slate-950 sm:text-4xl">{t("p16.nav.preferences")}</h1></div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e8f0fb] text-[#263e70]"><SlidersHorizontal size={20} /></span>
+            <div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#0c7875]">{t("p16.nav.preferences")}</p><h1 className="mt-1 text-3xl font-black text-slate-950 sm:text-4xl">{t("p16.nav.preferences")}</h1></div>
           </div>
 
           {!isAuthenticated ? (
@@ -72,7 +72,7 @@ export default function PrivacyPreferences() {
               <LockKeyhole className="text-slate-700" size={24} />
               <h2 className="mt-4 text-xl font-black text-slate-950">{t("p16.common.login")}</h2>
               <p className="mt-2 text-sm leading-7 text-slate-600">{t("p16.common.preferencesAuthDesc")}</p>
-              <Link to="/login?redirect=/privacy-preferences" className="mt-5 inline-flex rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-slate-950">{t("p16.common.logIn")}</Link>
+              <Link to="/login?redirect=/privacy-preferences" className="mc-btn-pulse mt-5 inline-flex rounded-xl px-5 py-3 text-sm font-black">{t("p16.common.logIn")}</Link>
             </PublicCard>
           ) : state.loading ? (
             <PublicCard className="mt-8 p-6" role="status">{t("p16.common.loading")}</PublicCard>
@@ -95,18 +95,18 @@ export default function PrivacyPreferences() {
                   ) : data.optionalCategoriesImplemented.map((key) => (
                     <label key={key} className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
                       <span><span className="block text-sm font-black text-slate-950">{t(`p16.common.categories.${key}.title`)}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{t(`p16.common.categories.${key}.description`)}</span></span>
-                      <input type="checkbox" checked={Boolean(draft[key])} onChange={(e) => setDraft((v) => ({ ...v, [key]: e.target.checked }))} className="h-5 w-5 accent-orange-600" />
+                      <input type="checkbox" checked={Boolean(draft[key])} onChange={(e) => setDraft((v) => ({ ...v, [key]: e.target.checked }))} className="h-5 w-5 accent-[#0c7875]" />
                     </label>
                   ))}
                 </div>
 
-                {state.error && <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700" role="alert">{state.error}</div>}
+                {state.error && <div className="mt-5 rounded-xl border border-[#3a5ba0]/30 bg-[#e8f0fb] p-3 text-sm font-semibold text-[#0a1220]" role="alert">{state.error}</div>}
                 {state.success && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700" role="status">{state.success}</div>}
-                {(data?.optionalCategoriesImplemented || []).length > 0 && <button disabled={state.saving} className="mt-5 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-slate-950 disabled:opacity-50">{state.saving ? t("p16.common.saving") : t("p16.common.save")}</button>}
+                {(data?.optionalCategoriesImplemented || []).length > 0 && <button disabled={state.saving} className="mc-btn-pulse mt-5 rounded-xl px-5 py-3 text-sm font-black disabled:opacity-50">{state.saving ? t("p16.common.saving") : t("p16.common.save")}</button>}
               </PublicCard>
 
               <PublicCard className="p-6">
-                <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 shrink-0 text-slate-500" size={18}/><p className="text-sm leading-6 text-slate-600">Policy version: <strong>{data?.policyVersion}</strong>{data?.updatedAt ? ` · updated ${new Date(data.updatedAt).toLocaleString()}` : ""}. See the <Link className="font-bold text-orange-700 underline-offset-4 hover:underline" to="/privacy-policy">Privacy Policy</Link> and <Link className="font-bold text-orange-700 underline-offset-4 hover:underline" to="/cookie-policy">Cookie Policy</Link>.</p></div>
+                <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 shrink-0 text-slate-500" size={18}/><p className="text-sm leading-6 text-slate-600">Policy version: <strong>{data?.policyVersion}</strong>{data?.updatedAt ? ` · updated ${new Date(data.updatedAt).toLocaleString()}` : ""}. See the <Link className="font-bold text-[#263e70] underline-offset-4 hover:underline" to="/privacy-policy">Privacy Policy</Link> and <Link className="font-bold text-[#263e70] underline-offset-4 hover:underline" to="/cookie-policy">Cookie Policy</Link>.</p></div>
               </PublicCard>
             </form>
           )}

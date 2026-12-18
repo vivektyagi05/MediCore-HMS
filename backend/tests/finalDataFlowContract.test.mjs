@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = path.resolve(process.cwd(), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const masterApi = read("src/api/masterDataApi.js");
 assert.match(masterApi, /const unwrapList/);
 assert.match(masterApi, /Array\.isArray\(data\) \? data : \[\]/);
 
-const doctorSearch = read("src/pages/public/DoctorSearch.jsx");
+const doctorSearch = read("src/pages/public/DoctorSearch.jsx") + "\n" + read("src/public/hooks/useDoctorSearch.js");
 assert.match(doctorSearch, /specializations:\s*Array\.isArray\(specializations\)/);
 assert.match(doctorSearch, /master\.specializations\.map/);
 

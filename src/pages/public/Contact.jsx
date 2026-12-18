@@ -20,6 +20,7 @@ import PublicPageFrame, {
   PublicCard,
   PublicSection,
 } from "../../components/public/PublicPageFrame";
+import HospitalVisual from "../../components/public/HospitalVisual";
 
 const initial = {
   name: "",
@@ -182,22 +183,31 @@ export default function Contact() {
         canonical="/contact"
       />
 
-      <section className="public-shell px-4 pb-10 pt-16 sm:px-6 lg:px-8 lg:pt-24">
-        <div className="max-w-3xl">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-orange-600">
-            {t("p17.contact.eyebrow")}
-          </p>
+      <section className="public-shell px-4 pb-10 pt-14 sm:px-6 lg:px-8 lg:pt-20">
+        <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="max-w-3xl">
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-teal-700">
+              {t("p17.contact.eyebrow")}
+            </p>
 
-          <h1 className="mt-5 text-5xl font-black leading-[0.98] tracking-[-0.04em] text-slate-950 sm:text-7xl">
-            {t("p17.contact.title")}
-            <span className="text-orange-600">
-              {t("p17.contact.accent")}
-            </span>
-          </h1>
+            <h1 className="mt-5 text-5xl font-black leading-[0.98] tracking-[-0.04em] text-slate-950 sm:text-7xl">
+              {t("p17.contact.title")}
+              <span className="text-teal-700">
+                {t("p17.contact.accent")}
+              </span>
+            </h1>
 
-          <p className="mt-6 text-base leading-8 text-slate-600">
-            {t("p17.contact.intro")}
-          </p>
+            <p className="mt-6 text-base leading-8 text-slate-600">
+              {t("p17.contact.intro")}
+            </p>
+          </div>
+          <HospitalVisual
+            name="medicore-care-interior"
+            priority
+            alt="MediCore hospital reception and consultation atrium"
+            className="h-52 w-full rounded-shell border border-slate-200 shadow-card"
+            sizes="(max-width: 1024px) 100vw, 42vw"
+          />
         </div>
       </section>
 
@@ -231,7 +241,7 @@ export default function Contact() {
                     key={label}
                     className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-orange-600">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-600/10 text-teal-700">
                       <Icon size={15} />
                     </span>
 
@@ -240,7 +250,7 @@ export default function Contact() {
                         {t(`p13.contact.${label}`)}
                       </p>
 
-                      <p className="mt-1 text-xs font-bold text-slate-500">
+                      <p className="mt-1 text-xs font-bold text-slate-800">
                         {value || t("p17.contact.notConfigured")}
                       </p>
                     </div>
@@ -252,7 +262,7 @@ export default function Contact() {
             <PublicCard className="p-5">
               <div className="flex gap-3">
                 <ShieldAlert
-                  className="shrink-0 text-orange-500"
+                  className="shrink-0 text-teal-700"
                   size={18}
                 />
 
@@ -269,7 +279,7 @@ export default function Contact() {
                     {t("p17.contact.privacyRedirect")}{" "}
                     <Link
                       to="/data-rights"
-                      className="font-bold text-orange-700 underline-offset-4 hover:underline"
+                      className="font-bold text-teal-700 underline-offset-4 hover:underline"
                     >
                       {t("p17.contact.dataRights")}
                     </Link>
@@ -282,7 +292,7 @@ export default function Contact() {
 
           <PublicCard className="p-5 sm:p-7">
             <div className="mb-6">
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-orange-600">
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-teal-700">
                 {t("p17.contact.formEyebrow")}
               </p>
 
@@ -294,7 +304,7 @@ export default function Contact() {
             {state.error && (
               <div
                 role="alert"
-                className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700"
+                className="mb-5 rounded-xl border border-[#3a5ba0]/30 bg-[#e8f0fb] p-3 text-xs font-semibold text-[#0a1220]"
               >
                 {state.error}
               </div>
@@ -346,7 +356,7 @@ export default function Contact() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800"
+                  className="mb-5 rounded-xl border border-[#cba135]/40 bg-[#cba135]/10 p-3 text-xs font-semibold text-[#0a1220]"
                 >
                   Your enquiry was received, but the email
                   acknowledgement service is currently unavailable.
@@ -372,7 +382,7 @@ export default function Contact() {
                     maxLength={120}
                     value={form.name}
                     onChange={(e) => update("name", e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-orange-400/40"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-[#3a5ba0]"
                   />
                 </label>
 
@@ -388,7 +398,7 @@ export default function Contact() {
                     maxLength={254}
                     value={form.email}
                     onChange={(e) => update("email", e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-orange-400/40"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-[#3a5ba0]"
                   />
                 </label>
               </div>
@@ -408,7 +418,7 @@ export default function Contact() {
                     maxLength={30}
                     value={form.phone}
                     onChange={(e) => update("phone", e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-orange-400/40"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-[#3a5ba0]"
                   />
                 </label>
 
@@ -423,7 +433,7 @@ export default function Contact() {
                     onChange={(e) =>
                       update("inquiryType", e.target.value)
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-semibold text-slate-950 outline-none focus:border-orange-400/40"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-semibold text-slate-950 outline-none focus:border-[#3a5ba0]"
                   >
                     {[
                       "general",
@@ -456,7 +466,7 @@ export default function Contact() {
                   maxLength={180}
                   value={form.subject}
                   onChange={(e) => update("subject", e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-orange-400/40"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none focus:border-[#3a5ba0]"
                 />
               </label>
 
@@ -472,7 +482,7 @@ export default function Contact() {
                   maxLength={4000}
                   value={form.message}
                   onChange={(e) => update("message", e.target.value)}
-                  className="min-h-40 w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-950 outline-none focus:border-orange-400/40"
+                  className="min-h-40 w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-6 text-slate-950 outline-none focus:border-[#3a5ba0]"
                 />
               </label>
 
@@ -526,7 +536,7 @@ export default function Contact() {
                   {t("p17.contact.consent")}{" "}
                   <Link
                     to="/privacy-policy"
-                    className="font-bold text-orange-700 underline-offset-4 hover:underline"
+                    className="font-bold text-teal-700 underline-offset-4 hover:underline"
                   >
                     {t("p17.contact.privacy")}
                   </Link>
@@ -534,10 +544,10 @@ export default function Contact() {
                 </span>
               </label>
 
-              <p className="text-xs leading-5 text-slate-500">
+              <p className="text-xs leading-5 text-slate-600">
                 <Link
                   to="/terms"
-                  className="font-bold text-orange-700 underline-offset-4 hover:underline"
+                  className="font-bold text-teal-700 underline-offset-4 hover:underline"
                 >
                   {t("p17.contact.terms")}
                 </Link>
@@ -546,7 +556,7 @@ export default function Contact() {
 
                 <Link
                   to="/data-rights"
-                  className="font-bold text-orange-700 underline-offset-4 hover:underline"
+                  className="font-bold text-teal-700 underline-offset-4 hover:underline"
                 >
                   {t("p17.contact.dataRights")}
                 </Link>
@@ -555,7 +565,7 @@ export default function Contact() {
               <button
                 type="submit"
                 disabled={state.loading}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-control bg-navy-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {state.loading
                   ? t("p17.contact.submitting")

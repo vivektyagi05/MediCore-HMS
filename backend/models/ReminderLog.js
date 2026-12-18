@@ -5,7 +5,7 @@ const reminderLogSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     entityType: {
       type: String,
-      enum: ["appointment", "payment", "prescription", "subscription", "follow_up", "insurance"],
+      enum: ["appointment", "payment", "prescription", "follow_up", "insurance"],
       required: true,
       index: true,
     },
@@ -17,7 +17,6 @@ const reminderLogSchema = new mongoose.Schema(
         "appointment_upcoming",
         "payment_due",
         "prescription_follow_up",
-        "subscription_renewal",
         "inactive_patient",
         // Phase D5 additions — additive only, existing values/behaviour unchanged
         "insurance_expiry",
@@ -38,6 +37,7 @@ const reminderLogSchema = new mongoose.Schema(
 );
 
 reminderLogSchema.index({ userId: 1, reminderType: 1, scheduledFor: -1 });
+reminderLogSchema.index({ createdAt: -1 });
 // N-024: was { unique: true, sparse: true }. sparse indexes still index explicit
 // nulls, so a null/duplicate-null row breaks the build or collides later. The
 // partial $type:"string" form indexes only real keys. Explicit name so it can

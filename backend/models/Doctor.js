@@ -155,12 +155,7 @@ const doctorSchema = new mongoose.Schema(
           // previously-uploaded documents.
           storageKey: { type: String, required: true },
           mimeType: { type: String, required: true },
-          // Verification Center (Phase D4, additive): real file size in bytes,
-          // captured at upload time from multer's req.file.size. Optional/
-          // defaulted so pre-existing documents (uploaded before this field
-          // existed) simply have no size on record rather than a fabricated
-          // one -- Storage usage in the Subscription Center only sums
-          // documents that actually have this field set.
+          // Optional/defaulted so pre-existing documents remain valid.
           fileSize: { type: Number, default: null },
           status: {
             type: String,
@@ -553,6 +548,12 @@ const doctorSchema = new mongoose.Schema(
           ],
           default: [],
         },
+        // Phase 04 — optional primary hospital/facility/department assignment
+        organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
+        hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
+        facilityId: { type: mongoose.Schema.Types.ObjectId, ref: "Facility", default: null },
+        branchId: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", default: null },
+        departmentId: { type: mongoose.Schema.Types.ObjectId, ref: "Department", default: null },
       },
       {
         timestamps: true,
@@ -567,7 +568,12 @@ const doctorSchema = new mongoose.Schema(
 
 doctorSchema.index({ specialization: 1, rating: -1 });
 doctorSchema.index({ verificationStatus: 1, isVerified: 1, isActive: 1, rating: -1 });
+doctorSchema.index({ verificationStatus: 1, isVerified: 1, isActive: 1, verifiedAt: -1 });
+doctorSchema.index({ createdAt: -1, _id: -1 });
+doctorSchema.index({ rating: -1, _id: -1 });
+doctorSchema.index({ experience: -1, _id: -1 });
 doctorSchema.index({ userId: 1, verificationStatus: 1, isVerified: 1, isActive: 1 });
+doctorSchema.index({ hospitalId: 1, facilityId: 1, departmentId: 1, isActive: 1 });
 doctorSchema.index({ location: "2dsphere" });
 
 doctorSchema.pre("validate", async function validateDoctorUser() {

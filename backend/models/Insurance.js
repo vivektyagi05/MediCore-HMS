@@ -17,6 +17,7 @@ const insuranceSchema = new mongoose.Schema(
     },
     document: {
       fileName: String,
+      storageKey: String,
       filePath: String,
       mimeType: String,
       uploadedAt: Date,
@@ -34,7 +35,19 @@ const insuranceSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    toJSON: {
+      transform(_doc, ret) {
+        if (ret.document) {
+          delete ret.document.filePath;
+          delete ret.document.storageKey;
+        }
+        delete ret.__v;
+        return ret;
+      },
+    },
+  },
 );
 
 const Insurance = mongoose.model("Insurance", insuranceSchema);

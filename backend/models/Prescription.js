@@ -42,6 +42,9 @@ const prescriptionSchema = new mongoose.Schema(
     followUpCancelledAt: { type: Date },
     pdfStorageKey: String, // N-007: storageService key; pdfPath is legacy
     pdfPath: String,
+    organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
+    hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
+    facilityId: { type: mongoose.Schema.Types.ObjectId, ref: "Facility", default: null },
     status: { type: String, enum: ["active", "void"], default: "active", index: true },
   },
   { timestamps: true },

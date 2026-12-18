@@ -164,7 +164,7 @@ export const listAppointmentsAdmin = asyncHandler(async (req, res) => {
       .skip(skip)
       .limit(limit)
       .lean(),
-    Appointment.countDocuments(filter),
+    Object.keys(filter).length === 0 ? Appointment.estimatedDocumentCount() : Appointment.countDocuments(filter),
   ]);
 
   // Real clinical-state + attention flag per row, computed here (not

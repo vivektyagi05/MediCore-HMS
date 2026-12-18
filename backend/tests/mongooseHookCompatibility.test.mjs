@@ -20,7 +20,7 @@ await test("MasterData validates, trims and normalizes without a DB (no `next` c
 });
 await test("Invoice linkage hook fails validation via throw, not next(err)", async () => {
   const bad = new Invoice({});
-  await assert.rejects(bad.validate(), /payment\+appointment or a subscription|Invoice/);
+  await assert.rejects(bad.validate(), /payment and an appointment|Invoice/);
 });
 await test("AutomationRunLog exactly-one-source hook fails via throw", async () => {
   const bad = new AutomationRunLog({});

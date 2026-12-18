@@ -275,6 +275,12 @@ const appointmentSchema = new mongoose.Schema(
         cancelledAt: Date,
         jobRef: { type: String, trim: true, maxlength: 100 },
       },
+      // Phase 04 — optional hospital/facility/department location
+      organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
+      hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
+      facilityId: { type: mongoose.Schema.Types.ObjectId, ref: "Facility", default: null },
+      branchId: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", default: null },
+      departmentId: { type: mongoose.Schema.Types.ObjectId, ref: "Department", default: null },
   },
   {
     timestamps: true,
@@ -317,8 +323,12 @@ appointmentSchema.index(
 // Lifecycle job query support: unresolved-by-date scans are bounded by
 // (status, date) and never walk the whole collection.
 appointmentSchema.index({ status: 1, date: 1 });
+appointmentSchema.index({ date: -1, timeSlot: 1 });
+appointmentSchema.index({ createdAt: -1 });
 appointmentSchema.index({ doctorId: 1, date: 1, "visit.state": 1 });
+appointmentSchema.index({ patientId: 1, date: -1 });
 appointmentSchema.index({ status: 1, updatedAt: 1 });
+appointmentSchema.index({ hospitalId: 1, facilityId: 1, date: -1, status: 1 });
 
 const Appointment = mongoose.model("Appointment", appointmentSchema);
 

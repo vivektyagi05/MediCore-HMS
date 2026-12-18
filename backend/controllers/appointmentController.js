@@ -50,6 +50,9 @@ import { appointmentError } from "../utils/appointmentErrors.js";
 import { queueAppointmentEmails } from "../services/appointmentEmailService.js";
 import { VISIT_STATE } from "../constants/appointmentVisitState.js";
 import { hospitalToday, hospitalDateKey, hospitalMinutesOfDay, DEFAULT_HOSPITAL_TIMEZONE } from "../utils/hospitalTime.js";
+import { applyTenantFilter } from "../middleware/tenantMiddleware.js";
+import { resolveUserTenantAccess } from "../services/tenantAccessService.js";
+import { FACILITY_PERMISSIONS } from "../constants/facilityRoles.js";
 
 const getPagination = (query) => {
   const page = Math.max(Number(query.page) || 1, 1);
@@ -159,8 +162,44 @@ export const resolvePatientSearchFilter = async (term) => {
   return { patientId: { $in: matchingPatients.map((p) => p._id) } };
 };
 
+export const resolveDoctorSearchFilter = async (term) => {
+  const regex = containsRegex(term);
+  const matchingUsers = await User.find({ role: ROLES.DOCTOR, name: regex })
+    .select("_id")
+    .lean();
+  const doctorFilter = matchingUsers.length
+    ? { $or: [{ userId: { $in: matchingUsers.map((u) => u._id) } }, { specialization: regex }, { hospitalName: regex }] }
+    : { $or: [{ specialization: regex }, { hospitalName: regex }] };
+  const matchingDoctors = await Doctor.find(doctorFilter).select("_id").lean();
+  return { doctorId: { $in: matchingDoctors.map((d) => d._id) } };
+};
+
 const buildRoleBasedFilter = async (req) => {
-  if (ADMIN_ROLES.includes(req.user.role)) return {};
+  if (ADMIN_ROLES.includes(req.user.role)) {
+    return req.tenantContext?.hospitalId || req.tenantContext?.facilityId
+      ? applyTenantFilter({}, req.tenantContext, { strict: false })
+      : {};
+  }
+
+  if (req.user.role === ROLES.STAFF) {
+    const access = await resolveUserTenantAccess(req.user);
+    const hasStaffViewPerm = access.effectivePermissions.some(
+      (p) =>
+        p === FACILITY_PERMISSIONS.VIEW_FACILITY_TREE ||
+        p === FACILITY_PERMISSIONS.MANAGE_RECEPTION ||
+        p === FACILITY_PERMISSIONS.MANAGE_ADMISSIONS,
+    );
+    if (!hasStaffViewPerm || access.hospitalIds.length === 0) {
+      throw new AppError("Staff account has no active hospital assignment for appointments", 403);
+    }
+    const scopedHospitalId = req.tenantContext?.hospitalId;
+    if (scopedHospitalId && !access.hospitalIds.includes(scopedHospitalId)) {
+      throw new AppError("Forbidden: hospital scope outside your staff membership", 403);
+    }
+    return scopedHospitalId
+      ? applyTenantFilter({}, req.tenantContext, { strict: false })
+      : { hospitalId: { $in: access.hospitalIds } };
+  }
 
   if (req.user.role === ROLES.PATIENT) {
     return { patientId: req.user._id };
@@ -550,6 +589,11 @@ export const createAppointment = asyncHandler(async (req, res) => {
     insuranceId,
     reportIds,
     bookingRequestId: bookingRequestId || undefined,
+    organizationId: doctor.organizationId || req.tenantContext?.organizationId || null,
+    hospitalId: doctor.hospitalId || req.tenantContext?.hospitalId || null,
+    facilityId: doctor.facilityId || req.tenantContext?.facilityId || null,
+    branchId: doctor.branchId || req.tenantContext?.branchId || null,
+    departmentId: doctor.departmentId || null,
     legalConsent: {
       acceptedAt: new Date(),
       termsVersion: LEGAL_DOCUMENTS.terms.version,
@@ -686,8 +730,13 @@ export const getAppointments = asyncHandler(async (req, res) => {
   // existing patientId scope (e.g. doctor viewing one patient's history) via
   // $and rather than overwriting it, so both constraints hold together.
   const andFragments = [filter];
-  if (req.query.search && req.query.search.trim() && req.user.role !== ROLES.PATIENT) {
-    andFragments.push(await resolvePatientSearchFilter(req.query.search.trim()));
+  if (req.query.search && req.query.search.trim()) {
+    const trimmed = req.query.search.trim();
+    andFragments.push(
+      req.user.role === ROLES.PATIENT
+        ? await resolveDoctorSearchFilter(trimmed)
+        : await resolvePatientSearchFilter(trimmed),
+    );
   }
   // Phase DOC-04: a real, paginated "Attention" queue for the doctor page —
   // reuses the exact same rule as admin's Attention view (see
@@ -769,8 +818,10 @@ export const getAppointments = asyncHandler(async (req, res) => {
 // These numbers must come from a real aggregate over the FULL doctor-scoped
 // collection, not the paginated slice the list itself renders.
 export const getAppointmentSummary = asyncHandler(async (req, res) => {
-  const doctor = await ensureDoctorProfileForUser(req.user);
-  const base = { doctorId: doctor._id };
+  const isPatient = req.user.role === ROLES.PATIENT;
+  const base = isPatient
+    ? { patientId: req.user._id }
+    : { doctorId: (await ensureDoctorProfileForUser(req.user))._id };
   const now = Date.now();
   const summaryTz = await getHospitalTimezone();
 

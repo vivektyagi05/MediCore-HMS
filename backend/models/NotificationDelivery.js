@@ -34,9 +34,7 @@ const notificationDeliverySchema = new mongoose.Schema(
         "schedule", // doctor leave-request status change (clinicalEmitter.js)
         "document", // doctor verification document status (clinicalEmitter.js)
         "doctor_verification", // doctor verification approved/rejected/pending (practiceEmitter.js)
-        "subscription_update", // doctor subscription status change (practiceEmitter.js)
-        "invoice_generated", // new practice-management invoice (practiceEmitter.js)
-        "subscription_renewal_reminder", // upcoming subscription renewal (practiceEmitter.js)
+        "invoice_generated", // new consultation invoice (practiceEmitter.js)
         // Phase DOC-02 (Smart Inbox) additions — additive only, existing
         // values/behaviour unchanged. Two producers (patientWorkflowController's
         // review-submitted-to-doctor notice, financeController's payout-settled
@@ -57,6 +55,8 @@ const notificationDeliverySchema = new mongoose.Schema(
         "lead",
         "user_registered",
         "doctor_application",
+        "inventory_low_stock",
+        "system_broadcast",
       ],
       required: true,
       index: true,
@@ -83,6 +83,8 @@ const notificationDeliverySchema = new mongoose.Schema(
 );
 
 notificationDeliverySchema.index({ recipientId: 1, readAt: 1, createdAt: -1 });
+notificationDeliverySchema.index({ createdAt: -1 });
+notificationDeliverySchema.index({ severity: 1, readAt: 1 });
 // N-024: was { unique: true, sparse: true }. recipientId is required, so a
 // compound sparse index still indexes EVERY document (sparse only skips docs
 // missing ALL key fields) and a second notification without an eventKey for

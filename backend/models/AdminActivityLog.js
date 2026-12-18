@@ -28,12 +28,16 @@ const adminActivityLogSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+    organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
+    hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", default: null },
+    facilityId: { type: mongoose.Schema.Types.ObjectId, ref: "Facility", default: null },
     ip: String,
   },
   { timestamps: true },
 );
 
 adminActivityLogSchema.index({ createdAt: -1 });
+adminActivityLogSchema.index({ resourceType: 1, createdAt: -1 });
 adminActivityLogSchema.index({ action: "text", resourceType: "text" });
 
 const AdminActivityLog = mongoose.model("AdminActivityLog", adminActivityLogSchema);

@@ -54,7 +54,7 @@ router.get(
 router.get(
   "/summary",
   protect,
-  authorizeRoles(ROLES.DOCTOR),
+  authorizeRoles(ROLES.DOCTOR, ROLES.PATIENT),
   getAppointmentSummary,
 );
 

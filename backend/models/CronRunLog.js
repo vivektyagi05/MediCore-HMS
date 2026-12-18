@@ -23,7 +23,7 @@ const cronRunLogSchema = new mongoose.Schema(
     // process that crashed or was killed mid-run) and reclaimed so the lock
     // below doesn't block that job forever.
     status: { type: String, enum: ["running", "success", "failed", "timed_out"], default: "running", index: true },
-    triggeredBy: { type: String, enum: ["cron-script", "on-demand-api"], default: "cron-script" },
+    triggeredBy: { type: String, enum: ["cron-script", "on-demand-api", "scheduler"], default: "cron-script" },
     startedAt: { type: Date, required: true },
     finishedAt: Date,
     durationMs: Number,

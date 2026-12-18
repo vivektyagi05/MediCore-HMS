@@ -1,6 +1,7 @@
 import { AppError } from "./errorMiddleware.js";
 import { asyncHandler } from "./asyncHandler.js";
 import { authenticateAccessToken, SessionRejectedError } from "../services/sessionAuthService.js";
+import { syncTenantContext } from "./tenantMiddleware.js";
 
 // Session validity (signature, expiry, active user, securityVersion) is
 // decided in ONE place -- services/sessionAuthService.js -- shared with the
@@ -13,14 +14,17 @@ export const protect = asyncHandler(async (req, _res, next) => {
   }
 
   try {
-    const { user } = await authenticateAccessToken(authHeader.split(" ")[1]);
+    const { user, payload } = await authenticateAccessToken(authHeader.split(" ")[1]);
     req.user = user;
+    req.sessionId = payload?.sid || null;
+    syncTenantContext(req);
   } catch (error) {
     if (error instanceof SessionRejectedError) throw new AppError(error.message, 401);
     throw error;
   }
   next();
 });
+protect.authMeta = Object.freeze({ authN: "required", middleware: "protect" });
 
 // Public workflows may accept an already-authenticated visitor without making
 // authentication mandatory. Invalid/missing tokens are treated as anonymous;
@@ -29,8 +33,10 @@ export const optionalProtect = asyncHandler(async (req, _res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) return next();
   try {
-    const { user } = await authenticateAccessToken(authHeader.split(" ")[1]);
+    const { user, payload } = await authenticateAccessToken(authHeader.split(" ")[1]);
     req.user = user;
+    req.sessionId = payload?.sid || null;
+    syncTenantContext(req);
   } catch (error) {
     // Only an invalid *session* is treated as anonymous. Infrastructure
     // failures (database down) must surface instead of silently downgrading.
@@ -38,3 +44,4 @@ export const optionalProtect = asyncHandler(async (req, _res, next) => {
   }
   return next();
 });
+optionalProtect.authMeta = Object.freeze({ authN: "optional", middleware: "optionalProtect" });

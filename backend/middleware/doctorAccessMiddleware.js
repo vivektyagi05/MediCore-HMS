@@ -42,3 +42,7 @@ export const requireApprovedDoctor = async (req, _res, next) => {
     return next(error);
   }
 };
+requireApprovedDoctor.authMeta = Object.freeze({
+  requiresApprovedDoctor: true,
+  middleware: "requireApprovedDoctor",
+});

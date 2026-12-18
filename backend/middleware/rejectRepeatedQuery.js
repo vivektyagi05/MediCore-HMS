@@ -6,8 +6,8 @@ import { AppError } from "./errorMiddleware.js";
 export function rejectRepeatedQuery(req, _res, next) {
   const query = req.query || {};
   for (const [key, value] of Object.entries(query)) {
-    if (value !== null && typeof value === "object") {
-      return next(new AppError(`Query parameter "${key}" must be provided once`, 400));
+    if (key.includes("$") || key.includes("[") || key.includes("]") || (value !== null && typeof value === "object")) {
+      return next(new AppError(`Query parameter "${key}" is invalid or must be provided once`, 400));
     }
   }
   return next();

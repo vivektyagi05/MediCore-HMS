@@ -381,10 +381,18 @@ export const createPrivacyRequest = asyncHandler(async (req, res) => {
   }
 
   if (requestType === PRIVACY_REQUEST_TYPES.DELETION) {
+    const user = await User.findById(req.user._id).select("+password");
+    if (!user) throw new AppError("Account not found", 404);
+    if (!user.password) {
+      throw new AppError(
+        "Set a local password via Forgot Password before confirming an account deletion request.",
+        400,
+        { currentPassword: "Set a password via Forgot Password first" },
+      );
+    }
     const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
     if (!currentPassword) throw new AppError("Current password is required for a deletion request", 400, { currentPassword: "Required" });
-    const user = await User.findById(req.user._id).select("+password");
-    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
       throw new AppError("Current password is incorrect", 401);
     }
   }

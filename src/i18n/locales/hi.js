@@ -7,6 +7,7 @@ import p12 from "./p12.hi.js";
 import p13 from "./p13.hi.js";
 import p14 from "./p14.hi.js";
 import p15 from "./p15.hi.js";
+import pub from "./pub.hi.js";
 /**
  * Hindi (hi) — हिन्दी
  * Falls back to en for any missing key.
@@ -21,6 +22,7 @@ const hi = {
   p17,
   p18,
   p19,
+  pub,
   meta: {
     appName: "मेडीकोर",
     tagline: "सत्यापित डॉक्टर खोजें और अपॉइंटमेंट बुक करें",
@@ -587,8 +589,6 @@ const hi = {
     empty: "कैप्चर किए और विफल भुगतान यहां दिखेंगे",
     invoices: "बिलिंग इतिहास",
     ledger: "लेनदेन लेजर",
-    premium: "प्रीमियम डॉक्टर बिलिंग प्लान यहां दिखेंगे",
-    subscription: "सदस्यता और बिलिंग",
     empty2: "भुगतान रिकॉर्ड यहां दिखेंगे",
   },
 

@@ -7,6 +7,7 @@ import p12 from "./p12.en.js";
 import p13 from "./p13.en.js";
 import p14 from "./p14.en.js";
 import p15 from "./p15.en.js";
+import pub from "./pub.en.js";
 /**
  * English (en) — base locale
  * All other locales fall back to these keys if a translation is missing.
@@ -21,6 +22,7 @@ const en = {
   p17,
   p18,
   p19,
+  pub,
   // ── Meta ──────────────────────────────────────────────────────────────────
   meta: {
     appName: "MediCore",
@@ -720,8 +722,6 @@ const en = {
     heading:     "Finance History",
     ledger:      "Transaction Ledger",
     invoices:    "Billing History",
-    subscription: "Subscription & Billing",
-    premium:     "Premium doctor billing plans will appear here.",
     empty:       "Captured and failed payments will appear in this ledger.",
   },
 

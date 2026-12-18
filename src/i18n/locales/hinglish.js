@@ -7,6 +7,7 @@ import p12 from "./p12.hinglish.js";
 import p13 from "./p13.hinglish.js";
 import p14 from "./p14.hinglish.js";
 import p15 from "./p15.hinglish.js";
+import pub from "./pub.hinglish.js";
 /**
  * Hinglish (hinglish) — Hindi written in Roman script mixed with English
  * Natural code-switching style used widely across urban India.
@@ -22,6 +23,7 @@ const hinglish = {
   p17,
   p18,
   p19,
+  pub,
   meta: {
     appName: "MediCore",
     tagline: "Verified Doctors Dhundho aur Appointment Book Karo",
@@ -587,8 +589,6 @@ const hinglish = {
     empty: "Captured aur failed payments yahan dikhengi",
     invoices: "Billing History",
     ledger: "Transaction Ledger",
-    premium: "Premium doctor billing plans yahan dikhengi",
-    subscription: "Subscription aur Billing",
     empty2: "Payment records yahan dikhengi",
   },
 

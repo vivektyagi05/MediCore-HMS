@@ -1,8 +1,8 @@
 import apiClient from "./axios";
 
 export const appointmentApi = {
-  getAppointments(params = {}) {
-    return apiClient.get("/appointments", { params }).then((res) => res.data);
+  getAppointments(params = {}, config = {}) {
+    return apiClient.get("/appointments", { params, ...config }).then((res) => res.data);
   },
   getAppointment(id) {
     return apiClient.get(`/appointments/${id}`).then((res) => res.data);

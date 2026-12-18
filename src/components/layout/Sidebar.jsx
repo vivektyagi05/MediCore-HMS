@@ -133,7 +133,7 @@ function Sidebar({ isOpen, onClose, collapsed = false, onToggleCollapsed }) {
           {groupedNavigation.map((section) => (
             <div key={section.name}>
               {!collapsed && (
-                <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-300">
                   {section.name}
                 </p>
               )}

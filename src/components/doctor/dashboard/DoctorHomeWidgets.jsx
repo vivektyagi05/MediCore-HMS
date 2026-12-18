@@ -721,11 +721,11 @@ export function EarningsSnapshot({ earnings }) {
 // new charting engine.
 function TrendMiniChart({ title, periodLabel, to, unavailable, empty, emptyDescription, children, forecastNote }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white/60 p-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-black text-slate-950">{title}</p>
-          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{periodLabel}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{periodLabel}</p>
         </div>
         {to && (
           <Button variant="secondary" size="sm" to={to}>
@@ -735,14 +735,14 @@ function TrendMiniChart({ title, periodLabel, to, unavailable, empty, emptyDescr
       </div>
       <div className="mt-3">
         {unavailable ? (
-          <p className="text-sm font-semibold text-slate-400">Trend data unavailable right now.</p>
+          <p className="text-sm font-semibold text-slate-600">Trend data unavailable right now.</p>
         ) : empty ? (
-          <p className="text-sm font-semibold text-slate-400">{emptyDescription}</p>
+          <p className="text-sm font-semibold text-slate-600">{emptyDescription}</p>
         ) : (
           children
         )}
       </div>
-      {forecastNote && <p className="mt-2 text-[11px] font-bold text-slate-400">{forecastNote}</p>}
+      {forecastNote && <p className="mt-2 text-[11px] font-bold text-slate-600">{forecastNote}</p>}
     </div>
   );
 }

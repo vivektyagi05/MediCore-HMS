@@ -8,14 +8,14 @@ const TONES = {
   neutral: "bg-slate-100 text-slate-700",
   info: "bg-blue-100 text-blue-700",
   success: "bg-emerald-100 text-emerald-700",
-  warning: "bg-amber-100 text-amber-700",
+  warning: "bg-amber-100 text-amber-800",
   danger: "bg-rose-100 text-rose-700",
   violet: "bg-violet-100 text-violet-700",
-  teal: "bg-teal-100 text-teal-700",
-  sky: "bg-sky-100 text-sky-700",
+  teal: "bg-teal-100 text-teal-800",
+  sky: "bg-sky-100 text-sky-800",
   // Restrained premium accent — reserve for AI/high-value insight labels
   // and executive-tier indicators, never as a default status color.
-  premium: "bg-gold-100 text-gold-600",
+  premium: "bg-gold-100 text-amber-900",
 };
 
 function Badge({ tone = "neutral", children, className = "", icon: Icon }) {

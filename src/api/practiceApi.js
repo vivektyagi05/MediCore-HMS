@@ -27,12 +27,6 @@ export const practiceApi = {
   getVerificationCenter() {
     return apiClient.get("/doctor/practice/verification").then((res) => res.data);
   },
-  getSubscriptionIntelligence() {
-    return apiClient.get("/doctor/practice/subscription").then((res) => res.data);
-  },
-  changePlan(subscriptionId, planCode) {
-    return apiClient.patch(`/doctor/practice/subscription/${subscriptionId}/change-plan`, { planCode }).then((res) => res.data);
-  },
   updatePracticeSettings(payload) {
     return apiClient.patch("/doctor/practice/settings", payload).then((res) => res.data);
   },

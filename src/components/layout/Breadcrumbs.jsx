@@ -6,6 +6,7 @@ import { buildNavigation } from "../../config/navigation";
 const ROLE_HOME = {
   admin: "/admin/dashboard",
   super_admin: "/admin/dashboard",
+  staff: "/ops/reception",
   doctor: "/doctor/dashboard",
   patient: "/patient/dashboard",
 };
@@ -47,13 +48,13 @@ function Breadcrumbs() {
   });
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-slate-500">
-      <Link to={ROLE_HOME[role] || "/"} className="flex items-center text-slate-400 transition hover:text-slate-950">
+    <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-600">
+      <Link to={ROLE_HOME[role] || "/"} aria-label="Dashboard home" className="flex items-center text-slate-600 transition hover:text-slate-950">
         <Home size={15} />
       </Link>
       {crumbs.map((crumb, idx) => (
         <span key={crumb.path} className="flex items-center gap-1.5">
-          <ChevronRight size={14} className="text-slate-300" />
+          <ChevronRight size={14} className="text-slate-500" />
           {idx === crumbs.length - 1 ? (
             <span className="text-slate-950">{crumb.label}</span>
           ) : (

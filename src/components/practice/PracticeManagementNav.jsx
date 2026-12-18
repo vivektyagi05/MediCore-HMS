@@ -1,12 +1,11 @@
 import { NavLink } from "react-router-dom";
-import { LayoutGrid, UserCog, ShieldCheck, CreditCard, Settings } from "lucide-react";
+import { LayoutGrid, UserCog, ShieldCheck, Settings } from "lucide-react";
 
 const TABS = [
   { key: "overview", label: "Overview", path: "/doctor/practice", icon: LayoutGrid },
   { key: "identity", label: "Identity", path: "/doctor/profile-strength", icon: UserCog },
   { key: "profile", label: "Professional Profile", path: "/doctor/profile/edit", icon: UserCog },
   { key: "verification", label: "Verification", path: "/doctor/verification", icon: ShieldCheck },
-  { key: "subscription", label: "Subscription", path: "/doctor/billing", icon: CreditCard },
   { key: "settings", label: "Practice Settings", path: "/doctor/practice-settings", icon: Settings },
 ];
 

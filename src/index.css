@@ -36,6 +36,13 @@
   --color-gold-500: #b8912c;
   --color-gold-600: #9a781f;
 
+  /* Clinical Precision Teal — primary MediCore care, wayfinding, and public CTA accent */
+  --color-teal-50: #f0fdfa;
+  --color-teal-100: #ccfbf1;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
+
   /* Clinical surface & border neutrals (cooler/opaque, not glass) */
   --color-surface: #ffffff;
   --color-surface-muted: #f8fafc;
@@ -143,8 +150,8 @@ textarea {
 }
 
 .public-page ::selection {
-  background: rgb(249 115 22 / 0.18);
-  color: #0f172a;
+  background: rgb(15 118 110 / 0.16);
+  color: #0a1220;
 }
 
 .public-page button,
@@ -162,43 +169,21 @@ textarea {
   line-height: 1.5;
 }
 
-.public-page .text-\[9px\] { font-size: 0.75rem !important; line-height: 1.25rem !important; }
-.public-page .text-\[10px\] { font-size: 0.78rem !important; line-height: 1.25rem !important; }
-.public-page .text-\[11px\] { font-size: 0.82rem !important; line-height: 1.35rem !important; }
-.public-page .text-xs { font-size: 0.875rem !important; line-height: 1.4rem !important; }
-
-.public-page .text-white { color: #0f172a !important; }
-.public-page .bg-orange-500.text-white,
-.public-page .bg-gradient-to-r.text-white,
-.public-page .bg-sky-500.text-white { color: #ffffff !important; }
-.public-page .text-slate-200 { color: #1e293b !important; }
-.public-page .text-slate-300 { color: #334155 !important; }
-.public-page .text-slate-400 { color: #475569 !important; }
-.public-page .text-slate-500 { color: #64748b !important; }
-.public-page .text-slate-600 { color: #475569 !important; }
-.public-page .text-slate-700 { color: #334155 !important; }
-.public-page .text-orange-300 { color: #ea580c !important; }
-.public-page .text-orange-400 { color: #c2410c !important; }
-.public-page .text-sky-300 { color: #0369a1 !important; }
-.public-page .text-emerald-300 { color: #047857 !important; }
-.public-page .text-violet-300 { color: #6d28d9 !important; }
-.public-page .text-rose-300 { color: #be123c !important; }
-
-.public-page [class*="border-white/"] { border-color: #e2e8f0 !important; }
-.public-page [class*="bg-white/"] { background-color: rgb(255 255 255 / 0.92) !important; }
-.public-page [class*="bg-black/"] { background-color: #ffffff !important; }
-.public-page [class*="bg-[#"] { background-color: #ffffff !important; }
-
-.public-page .border-orange-400\/25,
-.public-page .border-orange-400\/30 { border-color: rgb(249 115 22 / 0.3) !important; }
-.public-page .shadow-black\/20,
-.public-page .shadow-black\/30 { box-shadow: 0 16px 40px -28px rgb(15 23 42 / 0.32) !important; }
-
-.public-page .bg-gradient-to-br { background-image: linear-gradient(135deg, rgb(255 247 237), rgb(239 246 255)) !important; }
+.public-page .text-\[9px\] { font-size: 0.75rem; line-height: 1.25rem; }
+.public-page .text-\[10px\] { font-size: 0.78rem; line-height: 1.25rem; }
+.public-page .text-\[11px\] { font-size: 0.82rem; line-height: 1.35rem; }
 
 .public-page ::-webkit-scrollbar { width: 8px; height: 8px; }
 .public-page ::-webkit-scrollbar-track { background: #f1f5f9; }
 .public-page ::-webkit-scrollbar-thumb { border-radius: 999px; background: #cbd5e1; }
+
+/* Accessible keyboard focus without breaking dark or light surface contrast */
+.public-page :where(a, button, input, select, textarea):focus-visible,
+header :where(a, button, select):focus-visible,
+footer :where(a, button):focus-visible {
+  outline: 3px solid rgb(15 118 110 / 0.42);
+  outline-offset: 3px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .public-page *,
@@ -209,15 +194,4 @@ textarea {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* P11 public accessibility: consistent, visible keyboard focus without changing dashboard styling. */
-.public-page :where(a, button, input, select, textarea):focus-visible,
-header :where(a, button, select):focus-visible,
-footer :where(a, button):focus-visible {
-  outline: 3px solid rgb(249 115 22 / 0.42);
-  outline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .public-page *, .public-page *::before, .public-page *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

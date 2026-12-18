@@ -447,4 +447,22 @@ export const adminApi = {
   getAssignmentEngineExplain() {
     return apiClient.get("/admin/assignment/ai/explain").then((res) => res.data);
   },
+  getJobs(params = {}) {
+    return apiClient.get("/admin/jobs", { params }).then((res) => res.data);
+  },
+  enqueueJob(payload) {
+    return apiClient.post("/admin/jobs/enqueue", payload).then((res) => res.data);
+  },
+  processJobsNow() {
+    return apiClient.post("/admin/jobs/process-now").then((res) => res.data);
+  },
+  triggerCronJob(jobName) {
+    return apiClient.post("/admin/jobs/trigger-cron", { jobName }).then((res) => res.data);
+  },
+  retryJob(id) {
+    return apiClient.post(`/admin/jobs/${id}/retry`).then((res) => res.data);
+  },
+  cancelJob(id) {
+    return apiClient.post(`/admin/jobs/${id}/cancel`).then((res) => res.data);
+  },
 };

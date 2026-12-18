@@ -8,7 +8,7 @@ function SectionHeader({ eyebrow, title, description, action, className = "" }) 
           <p className="mb-1 text-xs font-bold uppercase tracking-wide text-royal-600">{eyebrow}</p>
         )}
         <h2 className="text-lg font-bold text-slate-950">{title}</h2>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+        {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
       </div>
       {action}
     </div>

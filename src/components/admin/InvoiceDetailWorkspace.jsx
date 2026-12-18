@@ -126,7 +126,7 @@ function InvoiceDetailWorkspace({ invoiceId, onViewPatient, onViewAppointment, o
           <MetricCard label="Subtotal" value={formatCurrency(invoice.subtotal, invoice.currency)} />
           <MetricCard label="Tax" value={formatCurrency(invoice.taxAmount, invoice.currency)} />
           <MetricCard label="Total" value={formatCurrency(invoice.totalAmount, invoice.currency)} tone="premium" />
-          <MetricCard label="Billing Type" value={invoice.billingType === "subscription" ? "Subscription" : "Consultation"} />
+          <MetricCard label="Billing Type" value={invoice.billingType ? invoice.billingType.charAt(0).toUpperCase() + invoice.billingType.slice(1) : "Consultation"} />
           <MetricCard label="Currency" value={invoice.currency} />
           {invoice.refundedAmount > 0 && (
             <MetricCard label="Refunded Against This Invoice" value={formatCurrency(invoice.refundedAmount, invoice.currency)} tone="danger" />
@@ -151,7 +151,7 @@ function InvoiceDetailWorkspace({ invoiceId, onViewPatient, onViewAppointment, o
             </>
           ) : (
             <p className="text-sm font-semibold text-slate-400">
-              This is a subscription invoice — no appointment is linked.
+              No appointment is linked to this invoice.
             </p>
           )}
         </div>
@@ -163,7 +163,7 @@ function InvoiceDetailWorkspace({ invoiceId, onViewPatient, onViewAppointment, o
             <MetricCard label="Linked Payment" value="Open in Payments workspace" caption="Click 'Open Payment Workspace' above for full detail" />
           ) : (
             <p className="text-sm font-semibold text-slate-400">
-              No payment is linked to this invoice (subscription billing is activated directly, not via the appointment payment flow).
+              No payment is linked to this invoice.
             </p>
           )}
         </div>

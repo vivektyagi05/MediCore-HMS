@@ -18,7 +18,7 @@ function Textarea({ label, error, helperText, required, className = "", id, rows
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={describedBy}
         required={required}
-        className={`w-full resize-y rounded-control border bg-white px-3.5 py-2.5 text-sm text-slate-950 shadow-sm outline-none transition duration-150 placeholder:text-slate-400 focus:ring-4 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${error ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10" : "border-slate-300 focus:border-royal-600 focus:ring-royal-600/10"} ${className}`}
+        className={`w-full resize-y rounded-control border bg-white px-3.5 py-2.5 text-sm text-slate-950 shadow-sm outline-none transition duration-150 placeholder:text-slate-500 focus:ring-4 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-600 ${error ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10" : "border-slate-300 focus:border-royal-600 focus:ring-royal-600/10"} ${className}`}
         {...props}
       />
       {error ? (

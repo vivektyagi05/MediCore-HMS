@@ -50,7 +50,7 @@ function MetricCard({ label, value, caption, trend, tone = "neutral", icon: Icon
               {trend}%
             </span>
           )}
-          {caption && <span className="text-slate-400">{caption}</span>}
+          {caption && <span className="text-slate-600">{caption}</span>}
         </div>
       )}
     </div>

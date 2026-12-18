@@ -44,7 +44,7 @@ function Button({
   ...props
 }) {
   const sizeClass = variant === "link" ? "" : sizes[size] || sizes.md;
-  const classes = `inline-flex items-center justify-center gap-2 rounded-control font-semibold transition duration-150 ease-standard focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60 ${sizeClass} ${variants[variant] || variants.primary} ${className}`;
+  const classes = `inline-flex items-center justify-center gap-2 rounded-control font-semibold transition duration-150 ease-standard focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none ${sizeClass} ${variants[variant] || variants.primary} ${className}`;
 
   if (to) {
     return (

@@ -50,9 +50,6 @@ export const aiAssistApi = {
   getVerificationAdvisor() {
     return apiClient.get("/ai/assist/doctor/practice/verification-advisor").then((res) => res.data);
   },
-  getSubscriptionAdvisor() {
-    return apiClient.get("/ai/assist/doctor/practice/subscription-advisor").then((res) => res.data);
-  },
   getGrowthAdvisor() {
     return apiClient.get("/ai/assist/doctor/practice/growth-advisor").then((res) => res.data);
   },
@@ -127,5 +124,21 @@ export const aiAssistApi = {
   // Smart search (natural language)
   naturalLanguageSearch(q) {
     return apiClient.get("/ai/assist/search", { params: { q } }).then((res) => res.data);
+  },
+  // Phase 09: Scoped AI Tools, Draft Lifecycle, RAG & Multi-Hospital Insights
+  discardDraft(draftId, reason = "") {
+    return apiClient.post(`/ai/assist/drafts/${draftId}/discard`, { reason }).then((res) => res.data);
+  },
+  listTools() {
+    return apiClient.get("/ai/assist/tools").then((res) => res.data);
+  },
+  invokeTool(toolName, params = {}) {
+    return apiClient.post("/ai/assist/tools/invoke", { toolName, params }).then((res) => res.data);
+  },
+  searchGroundedKnowledge(q) {
+    return apiClient.get("/ai/assist/rag/search", { params: { q } }).then((res) => res.data);
+  },
+  getMultiHospitalInsights() {
+    return apiClient.get("/ai/assist/multi-hospital/insights").then((res) => res.data);
   },
 };

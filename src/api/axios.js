@@ -56,16 +56,48 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+let refreshPromise = null;
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     // Authentication endpoints answer 401 for "wrong password": that is a form error, not an expired session, so it must
     // not log anyone out, clear caches or show "session expired".
-    const isAuthAttempt = /\/auth\/(login|register|verify|forgot|reset|otp)/.test(String(error.config?.url || ""));
+    const originalConfig = error.config || {};
+    const isAuthAttempt = /\/auth\/(login|register|verify|forgot|reset|otp|refresh)/.test(String(originalConfig.url || ""));
     if (error.response?.status === 401 && !isAuthAttempt) {
+      const refreshToken = localStorage.getItem("hms_refresh_token");
+      if (refreshToken && !originalConfig._retried) {
+        originalConfig._retried = true;
+        try {
+          if (!refreshPromise) {
+            refreshPromise = axios
+              .post(`${API_BASE_URL}/auth/refresh`, { refreshToken }, { timeout: 10000 })
+              .then((res) => {
+                const payload = res.data?.data;
+                if (!payload?.token) throw new Error("Invalid refresh response");
+                localStorage.setItem("hms_token", payload.token);
+                if (payload.refreshToken) localStorage.setItem("hms_refresh_token", payload.refreshToken);
+                if (payload.user) localStorage.setItem("hms_user", JSON.stringify(payload.user));
+                return payload.token;
+              })
+              .finally(() => {
+                refreshPromise = null;
+              });
+          }
+          const newToken = await refreshPromise;
+          originalConfig.headers = originalConfig.headers || {};
+          originalConfig.headers.Authorization = `Bearer ${newToken}`;
+          return apiClient(originalConfig);
+        } catch {
+          // Refresh failed -> fall through to unauthorized cleanup
+        }
+      }
+
       // Only a real session (a token existed) is "expired": leave a one-time note for the login screen to explain it.
       if (localStorage.getItem("hms_token")) sessionStorage.setItem("hms_session_expired", "1");
       localStorage.removeItem("hms_token");
+      localStorage.removeItem("hms_refresh_token");
       localStorage.removeItem("hms_user");
       pendingGets.clear();
       getCache.clear();
@@ -79,7 +111,7 @@ apiClient.interceptors.response.use(
 const rawGet = apiClient.get.bind(apiClient);
 
 apiClient.get = (url, config = {}) => {
-  if (config.responseType === "blob" || config.dedupe === false) {
+  if (config.responseType === "blob" || config.dedupe === false || config.signal) {
     return rawGet(url, config);
   }
 

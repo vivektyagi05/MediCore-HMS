@@ -47,7 +47,7 @@ function AdminTable({
   return (
     <div className="overflow-x-auto rounded-card border border-slate-200">
       <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
           <tr>
             {columns.map((column) => (
               <th key={column.key} className="px-4 py-3 font-bold">

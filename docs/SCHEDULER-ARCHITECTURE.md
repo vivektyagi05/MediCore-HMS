@@ -6,7 +6,7 @@
 
 | Path | Where | Jobs |
 |---|---|---|
-| **In-process financial scheduler** | `backend/cron/financialScheduler.js`, started by `backend/worker.js` (`SERVICE_ROLE=worker`) or by `backend/server.js` when allowed | 7 financial/appointment jobs on fixed intervals (table below) |
+| **In-process financial scheduler** | `backend/cron/financialScheduler.js`, started by `backend/worker.js` (`SERVICE_ROLE=worker`) or by `backend/server.js` when allowed | 6 financial/appointment jobs on fixed intervals (table below) |
 | **Standalone command line** | Each job file ends with a `process.argv[1]?.endsWith("<file>.js")` entrypoint | Any job can be launched by an external scheduler, plus `automation/cronJobs.js` (reminders/insights) |
 
 `automation/cronJobs.js` is **not** part of `FINANCIAL_JOBS`; the reminder and automation sub-jobs need an external scheduler (or manual run).
@@ -26,7 +26,6 @@
 | `retryFailedPayments` | 5 min |
 | `appointmentLifecycleSweep` | 5 min |
 | `reconciliation` | 15 min |
-| `subscriptionRenewals` | 60 min |
 
 ## 3. Standalone commands (external scheduling)
 Run from `backend/`. The schedules are this document's *suggestions for an external scheduler*; they differ from the in-process intervals above and are not enforced by code.
@@ -37,7 +36,6 @@ Run from `backend/`. The schedules are this document's *suggestions for an exter
 | Process durable email outbox | `node cron/processEmailOutbox.js` | every 1–2 minutes | Claims queued/retrying `EmailDelivery` rows and sends them |
 | Payment/refund/payout reconciliation | `node cron/reconciliationCron.js` | every 15 minutes | Cross-checks payment state against the gateway |
 | Retry failed payments | `node cron/retryFailedPayments.js` | every 15 minutes | Retries payments eligible for retry |
-| Subscription renewals | `node cron/subscriptionRenewals.js` | daily | Renews doctor subscriptions that are due |
 | Reminders, AI insights, assignment sweep | `node automation/cronJobs.js` | every 10–15 minutes | Runs the automation sub-jobs (`automation/*Reminder.js`, etc.) |
 
 Also with CLI entrypoints: `cron/appointmentLifecycleSweep.js`, `cron/recoverPaymentEvents.js`.

@@ -36,13 +36,14 @@ The project is actively developed in phases. Its current documented engineering 
 
 | Area | What the codebase covers | Status notes |
 |---|---|---|
-| 🌐 Public discovery | Doctor search and profiles, comparison, services, articles/CMS, coverage map, SEO, contact/leads | Feature code documented in [`FEATURES.md`](docs/FEATURES.md) |
-| 🧑‍⚕️ Patient portal | Authentication, booking, appointment history, medical records, family members, invoices, wallet/refund flows | Payment and wallet verification is limited by the real-gateway test gap |
-| 🩺 Doctor workspace | Onboarding/verification, profile, schedule, appointments, clinical workspace, reviews, earnings and payouts | See feature-by-feature status in [`FEATURES.md`](docs/FEATURES.md) |
-| 🛡️ Admin operations | Doctor/patient/appointment operations, finance, permissions, CMS, leads, monitoring, audit logs, automation and governance | Some external integration scope has not been independently verified |
-| 💳 Financial domain | Payments/attempts, wallet/recharges, refunds, payouts/withdrawals, invoices, ledger and reconciliation | Real Razorpay sandbox flow has not been live-verified in this environment |
-| 🔔 Realtime | Socket.IO chat, presence and notifications | Presence/rate-limit state assumes a single backend instance |
-| 🤖 AI-assisted features | Patient-facing assistant and admin insights | Real provider credentials/configuration required; not autonomous diagnosis |
+| 🌐 Public discovery | Doctor search and profiles, comparison, services, articles/CMS, coverage map, SEO, contact/leads, 3D Hospital Explorer (`/explore`) | Feature code documented in [`FEATURES.md`](docs/FEATURES.md) |
+| 🧑‍⚕️ Patient portal | Authentication with refresh-session rotation, booking, appointment history, medical records (private storage / signed URLs), family members, invoices, wallet/refund flows, HL7 FHIR R4 / consent exchange (`/patient/interoperability`), 3D Wayfinding (`/patient/wayfinding`) | Core unit/contract tests verified; live gateway & live Mongo E2E pending running DB/credentials |
+| 🩺 Doctor workspace | Onboarding/verification, profile, schedule, appointments, clinical workspace, reviews, earnings and payouts, AI clinical draft preparation | Clinician approval enforced on all `AIDraft` outputs |
+| 🏥 Multi-hospital & Clinical Ops | 8-level Org → Hospital → Facility → Branch → Dept → Ward → Room → Bed hierarchy (`/admin/facilities`), OPD Reception (`/ops/reception`), Emergency ESI Triage (`/ops/emergency`), IPD & Nursing (`/ops/ipd`), Laboratory (`/ops/laboratory`), Pharmacy (`/ops/pharmacy`) | Schema, state machines, facility RBAC & UI build verified |
+| 🛡️ Admin & Governance | Doctor/patient/appointment operations, finance (payments, wallet, refunds, payouts, ledger; **subscription billing removed**), permissions, CMS, telemetry (`/api/health/metrics`), 3D Digital Twin (`/admin/digital-twin`) | Some external integration scope has not been independently verified |
+| 💳 Financial domain | Payments/attempts, wallet/recharges, refunds, payouts/withdrawals, invoices, ledger and reconciliation (no subscriptions) | Real Razorpay sandbox flow has not been live-verified in this environment |
+| 🔔 Realtime & Scalability | Socket.IO chat, presence & notifications with `@socket.io/redis-adapter`, Redis rate-limit store fallback, durable `BackgroundJob` queue, backup/restore CLI scripts | Multi-instance fallback unit-tested; live Redis cluster test deferred |
+| 🤖 AI Intelligence & Safety | Patient assistant, doctor clinical copilot, multi-hospital operational insights, RAG-lite grounded search, permission-scoped tool calling (`toolRegistry`), Clinical Privacy Gateway PHI scrubbing | AI privacy & safety unit suite passing; live Gemini key test pending external credentials |
 
 > **Status vocabulary:** “Implemented” means the corresponding code and application wiring exist; it does **not** mean independent security audit, load testing, regulatory compliance, or production verification. Partial and verification-limited items are tracked in [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -500,8 +501,10 @@ Use the example files as the definitive source for the complete list; names and 
 |---|---|
 | `VITE_API_BASE_URL` | Frontend API base URL (root `.env.example`) |
 | `VITE_SITE_URL` | Public frontend URL used by frontend configuration |
+| `VITE_GOOGLE_CLIENT_ID` | Google Identity Services Web Client ID for `/login` & `/register` ([setup guide](docs/auth/GOOGLE-SIGNIN.md)) |
 | `MONGO_URI` | Backend MongoDB connection string |
 | `JWT_SECRET` | JWT signing secret; production validation requires a strong value |
+| `GOOGLE_CLIENT_ID` | Backend Google OAuth2 audience checked by `verifyIdToken` (no secret needed) |
 | `NODE_ENV` | Environment mode; use `production` on a production deployment |
 | `PORT` | Backend HTTP port; example default is `5000` |
 | `CORS_ORIGIN` | Allowed frontend origin(s) configured for the backend |

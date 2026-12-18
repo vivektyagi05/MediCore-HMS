@@ -1,0 +1,8 @@
+# MediCore HMS — AI Safety, Privacy & Governance Architecture
+
+## 1. Core Safety Guarantees
+1. **Clinician Draft Boundary:** Every clinical AI output (`AIDraft`, `clinicalNoteToolDraft`, consultation summaries, prescriptions explanations) stays in `status: "draft"` (`requiresClinicianApproval: true`) until an authenticated human clinician reviews and calls `POST /api/ai/assist/drafts/:draftId/approve` (or discards it via `/discard`). AI never commits final clinical orders, prescriptions, or discharge records autonomously.
+2. **PHI Minimization & Redaction (`clinicalPrivacyGateway` + `phiMinimizer`):** Before sending prompts or structured telemetry to external generative providers (`GEMINI_*`), direct identifiers (names, emails, phones, Aadhaar, PAN, SSN, MRN/UHID/ABHA tokens, IPv4 addresses) are scrubbed via `scrubFreeTextPHI` and `minimizeForExternalAI`.
+3. **Permission-Scoped Tool Calling (`backend/ai/toolRegistry.js`):** Every AI tool defines explicit `allowedRoles`, optional `requiredFacilityPermission`, `isConsequentialAction`, and cross-checks `clinicalAccessService.assertDoctorPatientRecordAccess` before reading patient history.
+4. **Prompt Injection Defense & Audit Trail:** `evaluatePromptSafety` detects and blocks privilege escalation or bulk-dump override instructions, logging every invocation and security block to `AdminActivityLog` (`ai_tool_invoked`, `ai_safety_blocked`, `ai_tool_unauthorized`, `ai_draft_approved`, `ai_draft_discarded`).
+5. **Grounded RAG Retrieval (`clinicalRagService.js`):** Knowledge retrieval pulls only published hospital articles, public services, active diagnostic test definitions, and tenant-scoped departments — zero cross-patient or private chart leakage.

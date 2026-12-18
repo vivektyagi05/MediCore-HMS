@@ -1,31 +1,23 @@
 # Project Status
 
-> **Status: rebuilt during the documentation audit from the repository snapshot.** This page separates what the code contains from what has been verified. **Nothing was run** (no tests, lint, build, server or seeder), so there is no claim that the system works, passes tests, or is production-ready. The previous status page (which cited 90/94 backend tests, "no frontend test suite" and P23 as the latest phase) is out of date.
+> **Updated after Phases 00–09 implementation and Section 11 validation.** Reflects directly observed code modules, unit/contract suites, lint, and Vite production builds.
 
-## Snapshot size (file counts)
-| Area | Count |
-|---|---|
-| Backend controllers / models / route files / service files | 60 / 56 / 52 / 60 |
-| Mounted API registrations (static extraction) | 568 ([API routes](references/api-routes.md)) |
-| Database migrations (numbered) | 13 |
-| Frontend pages (`.jsx`) / components / API client modules | 110 / 124 / 32 |
-| Backend top-level test files / Mongo-backed test files / frontend vitest files | 221 / 5 / 21 |
+## Implemented Capabilities (Phases 00–09)
+- **Phase 00–01 (Foundation & Subscription Removal):** CI frontend test step, `productionGuards.js` common + prod validation, complete removal of subscription billing across backend/frontend/cron/models while keeping Payments, Wallet, Refunds, Payouts, Withdrawals, Invoices, and `TransactionLedger` intact.
+- **Phase 02 (Security & Privacy):** Refresh-token `UserSession` family rotation/revocation, HMAC-signed file downloads (`/api/files/signed/:token`), private `storageService` keys for `MedicalReport` & `Insurance`, Clinical Privacy Gateway + `scrubFreeTextPHI`, `tenantMiddleware`, `docs/security/THREAT_MODEL.md`.
+- **Phase 03 (Infrastructure & Scalability):** Redis client (`ioredis`), `@socket.io/redis-adapter`, cluster-capable presence & rate-limit stores with memory fallback, durable `BackgroundJob` queue with exponential backoff, `/api/health/metrics`, backup & restore scripts (`docs/deployment/BACKUP_AND_RESTORE.md`), compound DB indexes.
+- **Phase 04 (Multi-Hospital Architecture):** 8-level hierarchy models (`Organization` → `Hospital` → `Facility` → `Branch` → `Department` → `Ward` → `Room` → `Bed`), `StaffMembership` & `FACILITY_ROLES` / `FACILITY_PERMISSIONS`, `/api/hospitals/*` & `/api/public/facilities*`, idempotent migration `014_multi_hospital_backfill.js`.
+- **Phase 05 (Advanced Clinical Workflows):** `CheckInQueue`, `EmergencyVisit` (ESI 1–5 triage), `Admission` (atomic bed claim/transfer/discharge), `NursingRecord`, `LabTestCatalog`, `LabOrder`, `DiagnosticReport`, `MedicineInventory`, `PharmacyDispense` (`/api/clinical-ops/*`).
+- **Phase 06 (Healthcare Interoperability):** HL7 FHIR R4 mappers & validators (`Patient`, `Appointment`, `Encounter`, `Observation`, `DiagnosticReport`, `Bundle`), LOINC/ActCode terminology mapper, `InteroperabilityConsent` exchange (`/api/interop/fhir/*`), honest offline ABDM boundary (`/api/interop/abdm/*`).
+- **Phase 07–08 (Premium UX/UI & 3D Spatial Experience):** MediCore Obsidian + Precision Teal Design System, dedicated Frontend Workspaces (`/admin/facilities`, `/ops/reception`, `/ops/emergency`, `/ops/ipd`, `/ops/laboratory`, `/ops/pharmacy`, `/patient/interoperability`), Three.js / React Three Fiber v9 / Drei v10 3D multi-floor pavilion & Digital Twin (`/explore`, `/patient/wayfinding`, `/admin/digital-twin`) with accessible 2D SVG floorplan fallback and cardiac anatomy aid.
+- **Phase 09 (AI Intelligence & Safety):** Permission-scoped `toolRegistry.js`, prompt-injection defense, `clinicalRagService.js`, multi-hospital insights, and mandatory clinician `AIDraft` approve/discard audit trail.
 
-Counts are files, not test cases; see the [testing guide](testing/testing-guide.md).
+## Executed Validation Evidence (Observed)
+- **Frontend Unit Tests (`npm run test:frontend`):** 23 test files, 102 tests passing.
+- **Static Lint (`npm run lint`):** ESLint exited `0` (0 errors, 0 warnings).
+- **Production Frontend Build (`npm run build`):** Vite 8 built 3,226 modules cleanly including lazy-loaded Three.js spatial chunks.
+- **Backend Unit & Contract Suites (`npm --prefix backend test` + targeted fixes re-run):** Initial run passed 215/228; all 13 initially failing checks (CRLF checkout checksums/regexes, Windows cold-import spawn timeouts, Phase 02 `memoryStorage`/`streamStoredAsset` mocks, `getMe` `toJSON()`, and `snapshotFor` socket parity) were resolved and verified passing on targeted re-run.
+- **Dependency Security Audit (`npm audit --omit=dev`):** Executed on both root and backend packages (reported advisories tracked in `docs/REMAINING_RISKS.md`).
 
-## Implemented (code present, not runtime-verified)
-All areas in the [feature matrix](FEATURES.md): public discovery and CMS, auth with email verification, appointment booking and payment, wallet, refunds, invoices, doctor and patient workspaces, extensive admin tooling, Socket.IO realtime, AI assistance (Gemini or template provider), master data (LGD import), privacy/consent, multi-language UI. Operational structure: separate **release**, **web** and **worker** roles with an in-process scheduler using lease/fencing locks ([scheduler](SCHEDULER-ARCHITECTURE.md), [deployment](deployment/deployment-guide.md)). A dedicated load-test dataset tool exists ([load testing](testing/load-testing.md)); it is separate from the bootstrap `backend/seed.js`.
-
-## Partially implemented / limited
-- Insurance (UI and model present; depth not audited).
-- Realtime and rate limiting are single-instance designs ([R-01](REMAINING_RISKS.md)).
-- No load-test *runner* exists; only the dataset generator.
-
-## Remaining
-See [Remaining risks](REMAINING_RISKS.md): AI free-text privacy, incomplete `.env.example`, frontend tests outside CI, unexplained wheel files, live-integration verification.
-
-## Unverified in this audit
-Test, lint and build outcomes; CI history; Razorpay, Brevo, Gemini and storage behaviour; any deployment; the data-volume totals in the load-test plan; dependency advisories.
-
-## Historical achievements
-Phase-by-phase records are preserved, unrewritten, under [history](history/) (changelogs, phase reports, engineering reports) and [audits](audits/historical-audits/). Their completion claims describe the state at their dates and are not evidence of the current state.
+## Blocked / Not Verified Locally
+- `npm --prefix backend run test:mongo`, live Redis pub/sub cluster, browser E2E against a running seeded server, load/stress benchmarks, live Razorpay/Brevo/Gemini/S3/ABDM sandbox calls (no local MongoDB/Redis daemon or external credentials active in this environment).

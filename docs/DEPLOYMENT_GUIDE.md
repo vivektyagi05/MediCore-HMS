@@ -61,9 +61,15 @@ These commands are instructions, not recorded test results. This documentation p
 
 Keep secrets in the deployment platform's secret store. Do not put private keys or credentials in `VITE_*` variables; frontend variables are exposed to the browser build.
 
-## Database migrations and data
+## Database migrations, multi-hospital backfill & backup/restore
 
-Use a non-production database when learning or validating migration behavior. Read each migration script and its prerequisites before running it. Back up both database records and any separately stored uploaded files before production changes. This guide does not claim that any migration or backup/restore procedure has been executed successfully.
+Use a non-production database when validating migration behavior:
+- Release index & master-data migrations: `npm --prefix backend run migrate:indexes` (`005`, `011`, `012`, `013`).
+- Phase 04 default Organization → Hospital → Facility → Ward → Bed backfill (`--dry-run` default): `node backend/migrations/014_multi_hospital_backfill.js --apply`.
+- Backup & restore CLI tools (`--dry-run` / `--apply` with SHA-256 verification): see [`docs/deployment/BACKUP_AND_RESTORE.md`](deployment/BACKUP_AND_RESTORE.md).
+- Redis is optional (`REDIS_URL` in `docker-compose.yml` and `backend/.env.example`) and enables clustered Socket.IO (`@socket.io/redis-adapter`) and shared rate limiting.
+
+This guide documents operational procedures; backups and live MongoDB migrations have not been executed against a running database in this workspace.
 
 ## Pre-release checklist
 

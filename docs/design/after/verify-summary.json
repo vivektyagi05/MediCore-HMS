@@ -1,0 +1,923 @@
+{
+  "widths": {
+    "375": [
+      {
+        "route": "/",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/compare?ids=6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services/comprehensive-cardiac-check",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/articles",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/specialties",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/how-it-works",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/about",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/contact",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/explore",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-preferences",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/data-rights",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-policy",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/terms",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/medical-disclaimer",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/cookie-policy",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/non-existent-404",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/login",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/register",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/forgot-password",
+        "overflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      }
+    ],
+    "768": [
+      {
+        "route": "/",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/compare?ids=6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services/comprehensive-cardiac-check",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/articles",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/specialties",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/how-it-works",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/about",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/contact",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/explore",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-preferences",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/data-rights",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-policy",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/terms",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/medical-disclaimer",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/cookie-policy",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/non-existent-404",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/login",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/register",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/forgot-password",
+        "overflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      }
+    ],
+    "1024": [
+      {
+        "route": "/",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/compare?ids=6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services/comprehensive-cardiac-check",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/articles",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/specialties",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/how-it-works",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/about",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/contact",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/explore",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-preferences",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/data-rights",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-policy",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/terms",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/medical-disclaimer",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/cookie-policy",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/non-existent-404",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/login",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/register",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/forgot-password",
+        "overflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      }
+    ],
+    "1440": [
+      {
+        "route": "/",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/doctors/compare?ids=6b1c4d27485b1a1140f6cb43",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/services/comprehensive-cardiac-check",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/articles",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/specialties",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/how-it-works",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/about",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/contact",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/explore",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-preferences",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/data-rights",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/privacy-policy",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/terms",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/medical-disclaimer",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/cookie-policy",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/non-existent-404",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/login",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/register",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      },
+      {
+        "route": "/forgot-password",
+        "overflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasUndefinedText": false,
+        "hasAllCitys": false,
+        "hasHeader": true,
+        "hasFooter": true
+      }
+    ]
+  },
+  "themes": [
+    "morning",
+    "night",
+    "rain",
+    "snow",
+    "diwali",
+    "eid"
+  ],
+  "webMetrics": {
+    "/": {
+      "lcp": 1924,
+      "cls": 0.006342276060245739
+    },
+    "/login": {
+      "lcp": 1196,
+      "cls": 0.00013880463005654106
+    }
+  },
+  "checks": {
+    "mobileLoginFormFirst": {
+      "ok": true,
+      "formTop": 139,
+      "sceneTop": 703
+    },
+    "tabletNavVisible768": true,
+    "tabletDrawerOpened": true,
+    "reducedMotionPosterVisible": true,
+    "noWebGLPosterVisible": true,
+    "loginAvoided3dChunks": true
+  },
+  "pageErrors": []
+}

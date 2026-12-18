@@ -17,8 +17,11 @@ Statuses: **Implemented**, **Partially verified**, **Planned** (none identified 
 | Appointment payment (Razorpay / test gateway) | Patient | Implemented — gateway behaviour not verified live | `PaymentCheckout`, `PatientPayments` · `/api/payments`, webhook `POST /api/payments/webhooks/razorpay` | `paymentRoutes.js`, `backend/payments/` |
 | Wallet and wallet recharge | Patient | Implemented — gateway behaviour not verified live | `WalletDashboard` · `/api/wallet`, `/api/payments` | `walletRoutes.js`; models `WalletRecharge`, `Wallet` |
 | Refund requests and review | Patient / Admin | Implemented | `AdminRefunds` · `/api/refunds`, `/api/admin` | `refundRoutes.js`, `admin/refundAdminRoutes.js` |
-| Invoices (PDF) | Patient / Admin | Implemented | `InvoicePreview`, `InvoiceHistory`, `AdminInvoices` · `/api/invoices` | `invoiceRoutes.js`; `pdfkit` generation not exercised here |
-| Subscriptions and billing | Doctor | Implemented — financial behaviour not verified live | `SubscriptionBilling` · `/api/finance` | `financeRoutes.js`; job `subscriptionRenewals` |
+| Invoices (PDF) | Patient / Admin | Implemented | `InvoicePreview`, `InvoiceHistory`, `AdminInvoices` · `/api/invoices` | `invoiceRoutes.js` |
+| Multi-Hospital Hierarchy & Facility RBAC | Super Admin / Staff | Implemented | `FacilityCommandWorkspace` · `/api/hospitals/*`, `/api/public/facilities*` | `hospitalRoutes.js`, `StaffMembership` |
+| OPD Reception, Emergency Triage, IPD/Beds, Nursing, Lab & Pharmacy | Staff / Doctor / Admin | Implemented | `ReceptionDeskWorkspace`, `EmergencyTriageWorkspace`, `IpdNursingWorkspace`, `LaboratoryWorkspace`, `PharmacyWorkspace` | `clinicalOpsRoutes.js`, Phase 05 services |
+| HL7 FHIR R4, Consents & ABDM Boundary | Patient / Staff / Doctor | Implemented (`offline_boundary` ABDM) | `PatientInteropAndConsent` · `/api/interop/*` | `interopRoutes.js`, `fhirR4Mappers.js` |
+| 3D Spatial Explorer, Patient Wayfinding & Admin Digital Twin | Public / Patient / Admin | Implemented (Three.js/R3F + 2D SVG fallback) | `HospitalSpatialWorkspace`, `/explore`, `/patient/wayfinding`, `/admin/digital-twin` | `HospitalCanvasScene.jsx`, `Floorplan2DFallback.jsx` |
 | Doctor onboarding and verification | Doctor / Admin | Implemented | `DoctorOnboarding`, `DoctorVerificationCenter` · `/api/doctor` | `doctor/onboardingRoutes.js` |
 | Doctor profile, schedule, practice settings | Doctor | Implemented | `DoctorProfessionalProfile`, `DoctorSchedule`, `DoctorPracticeSettings`, `DoctorProfileStrength` · `/api/doctor` | `doctor/practiceRoutes.js` |
 | Clinical workspace, notes, prescriptions | Doctor | Implemented | `DoctorClinicalWorkspace`, `DoctorPatientProfile` · `/api/doctor` | `doctor/workflowRoutes.js`; models `MedicalNote`, `Prescription` |

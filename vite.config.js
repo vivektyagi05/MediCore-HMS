@@ -14,6 +14,24 @@ const build = { version, builtAt: new Date().toISOString() };
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { __MEDICORE_BUILD__: JSON.stringify(build) },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-motion",
+              test: /node_modules[\\/]framer-motion[\\/]/,
+            },
+            {
+              name: "vendor-three",
+              test: /node_modules[\\/](three|@react-three)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   // Frontend tests (vitest + jsdom + Testing Library). Run: npm run test:frontend
   test: { environment: "jsdom", setupFiles: ["./src/test/setup.js"], include: ["src/**/*.test.{js,jsx}"], css: false },
 });

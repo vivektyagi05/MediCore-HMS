@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   UserCog,
   ShieldCheck,
-  CreditCard,
   TrendingUp,
   Eye,
   Users,
@@ -77,13 +76,13 @@ export default function DoctorPracticeOverview() {
     return <ErrorState title="Couldn't load practice overview" description={error} onRetry={load} />;
   }
 
-  const { profile, profileIntelligence, verificationCenter, subscriptionIntelligence, practiceAnalytics } = overview;
+  const { profile, profileIntelligence, verificationCenter, practiceAnalytics } = overview;
 
   return (
     <div className="space-y-6">
       <SectionHeader
         title="Practice Management Platform"
-        description="Identity → Professional Profile → Verification → Subscription → Practice Settings, in one connected view"
+        description="Identity → Professional Profile → Verification → Practice Settings, in one connected view"
       />
 
       <PracticeManagementNav active="overview" />
@@ -102,7 +101,7 @@ export default function DoctorPracticeOverview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <MetricCard icon={UserCog} label="Trust Score" value={`${profileIntelligence.trustScore}/100`} caption={`SEO readiness: ${profileIntelligence.seoReadinessPercent}%`} tone="violet" />
         <MetricCard
           icon={ShieldCheck}
@@ -110,13 +109,6 @@ export default function DoctorPracticeOverview() {
           value={formatVerificationStatus(verificationCenter.verificationStatus)}
           caption={`${verificationCenter.requiredDocuments.filter((d) => d.status === "verified").length}/${verificationCenter.requiredDocuments.length} docs verified`}
           tone={verificationCenter.verificationStatus === "approved" ? "success" : "warning"}
-        />
-        <MetricCard
-          icon={CreditCard}
-          label="Subscription Plan"
-          value={subscriptionIntelligence.currentPlan.planName}
-          caption={subscriptionIntelligence.currentPlan.status}
-          tone="info"
         />
         <MetricCard icon={TrendingUp} label="Growth Score" value={`${practiceAnalytics.growthScore}/100`} caption={`${practiceAnalytics.profileVisits} profile visits`} tone="info" />
       </div>

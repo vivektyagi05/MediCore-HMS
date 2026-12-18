@@ -47,7 +47,7 @@ function RegistryTab({ tick, onSelectProcess }) {
   const [detail, setDetail] = useState(null);
   const [aiExplain, setAiExplain] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const { showError } = useToast();
+  const { error: toastError } = useToast();
 
   useEffect(() => {
     let active = true;
@@ -84,7 +84,7 @@ function RegistryTab({ tick, onSelectProcess }) {
       const res = await processApi.explainProcess(detail.id);
       setAiExplain(res.data);
     } catch (err) {
-      showError(getApiErrorMessage(err));
+      toastError(getApiErrorMessage(err));
     } finally {
       setAiLoading(false);
     }
@@ -248,7 +248,7 @@ function OrchestrationTab({ selectedProcessId }) {
   const [error, setError] = useState("");
   const [advisor, setAdvisor] = useState(null);
   const [advisorLoading, setAdvisorLoading] = useState(false);
-  const { showError } = useToast();
+  const { error: toastError } = useToast();
 
   useEffect(() => {
     let active = true;
@@ -277,7 +277,7 @@ function OrchestrationTab({ selectedProcessId }) {
       const res = await processApi.getOrchestrationAiAdvisor(selectedProcessId);
       setAdvisor(res.data);
     } catch (err) {
-      showError(getApiErrorMessage(err));
+      toastError(getApiErrorMessage(err));
     } finally {
       setAdvisorLoading(false);
     }
@@ -328,7 +328,7 @@ function ImpactTraceTab({ selectedProcessId }) {
   const [traceLoading, setTraceLoading] = useState(false);
   const [aiExplain, setAiExplain] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const { showError } = useToast();
+  const { error: toastError } = useToast();
 
   useEffect(() => {
     if (!selectedProcessId) return;
@@ -346,7 +346,7 @@ function ImpactTraceTab({ selectedProcessId }) {
       const res = await processApi.getTrace(sourceId);
       setTrace(res.data.events);
     } catch (err) {
-      showError(getApiErrorMessage(err));
+      toastError(getApiErrorMessage(err));
     } finally {
       setTraceLoading(false);
     }
@@ -359,7 +359,7 @@ function ImpactTraceTab({ selectedProcessId }) {
       const res = await processApi.explainImpact(selectedProcessId, sourceId || undefined);
       setAiExplain(res.data);
     } catch (err) {
-      showError(getApiErrorMessage(err));
+      toastError(getApiErrorMessage(err));
     } finally {
       setAiLoading(false);
     }

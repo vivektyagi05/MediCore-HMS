@@ -16,6 +16,7 @@ import Loader from "../../components/ui/Loader";
 import EmptyState from "../../components/shared/EmptyState";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
+import Pagination from "../../components/ui/Pagination";
 import AppointmentStatusTracker from "../../components/patient/AppointmentStatusTracker";
 import RescheduleAppointmentDialog from "../../components/shared/RescheduleAppointmentDialog";
 import CancelAppointmentDialog from "../../components/shared/CancelAppointmentDialog";
@@ -27,11 +28,6 @@ const COMPLETED_STATUSES = ["completed", "consultation_completed", "review_eligi
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
-
-function isSameDay(a, b) {
-  const d1 = new Date(a); const d2 = new Date(b);
-  return d1.toDateString() === d2.toDateString();
 }
 
 const TABS = [
@@ -48,10 +44,15 @@ function PatientAppointments() {
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
+  const [summary, setSummary] = useState({ total: 0, today: 0, upcoming: 0, completed: 0 });
+  const [nextAppointment, setNextAppointment] = useState(null);
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, pages: 1 });
   const [prescriptions, setPrescriptions] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [tab, setTab] = useState("all");
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [reviewTarget, setReviewTarget] = useState(null);
@@ -60,26 +61,92 @@ function PatientAppointments() {
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  const loadAll = async () => {
-    setIsLoading(true);
-    setError("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const buildQueryParams = (activeTab = tab, activePage = page, activeSearch = debouncedSearch) => {
+    const params = { page: activePage, limit: 20 };
+    if (activeSearch) params.search = activeSearch;
+    if (activeTab === "today") {
+      params.quickDate = "today";
+      params.excludeStatus = "cancelled";
+    } else if (activeTab === "upcoming") {
+      params.quickDate = "upcoming";
+      params.status = ACTIVE_STATUSES.join(",");
+    } else if (activeTab === "awaitingAction") {
+      params.status = "approved,payment_pending,review_eligible";
+    } else if (activeTab === "completed") {
+      params.status = COMPLETED_STATUSES.join(",");
+    } else if (activeTab === "cancelled") {
+      params.status = "cancelled";
+    }
+    return params;
+  };
+
+  const loadMetadata = async () => {
     try {
-      const [apptRes, rxRes, reviewRes] = await Promise.all([
-        appointmentApi.getAppointments({ limit: 200 }),
+      const [sumRes, nextRes, rxRes, reviewRes] = await Promise.all([
+        appointmentApi.getAppointmentSummary(),
+        appointmentApi.getAppointments({
+          page: 1,
+          limit: 1,
+          quickDate: "upcoming",
+          status: ACTIVE_STATUSES.join(","),
+        }),
         patientWorkflowApi.getPrescriptions(),
         patientWorkflowApi.getReviews(),
       ]);
+      const sum = sumRes?.data || {};
+      setSummary({
+        total: sum.total ?? 0,
+        today: sum.today ?? 0,
+        upcoming: sum.upcoming ?? 0,
+        completed: (sum.completed ?? 0) + (sum.consultationCompleted ?? 0) + (sum.reviewEligible ?? 0),
+      });
+      setNextAppointment(nextRes?.data?.appointments?.[0] || null);
+      setPrescriptions(rxRes?.data?.prescriptions || []);
+      setReviews(reviewRes?.data?.reviews || []);
+    } catch {
+      // List loader handles primary error banner
+    }
+  };
+
+  const loadAppointments = async (signal) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const apptRes = await appointmentApi.getAppointments(
+        buildQueryParams(),
+        signal ? { signal } : {},
+      );
       setAppointments(apptRes.data?.appointments || []);
-      setPrescriptions(rxRes.data?.prescriptions || []);
-      setReviews(reviewRes.data?.reviews || []);
+      setPagination(apptRes.data?.pagination || { page: 1, limit: 20, total: 0, pages: 1 });
     } catch (err) {
+      if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") return;
       setError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
   };
 
-  useEffect(() => { loadAll(); }, []);
+  const loadAll = async () => {
+    await Promise.all([loadAppointments(), loadMetadata()]);
+  };
+
+  useEffect(() => {
+    loadMetadata();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadAppointments(controller.signal);
+    return () => controller.abort();
+  }, [tab, page, debouncedSearch]);
 
   const downloadBlob = async (loader, name) => {
     try {
@@ -146,48 +213,13 @@ function PatientAppointments() {
   const withComputed = useMemo(() => {
     return appointments.map((a) => ({
       ...a,
-      _isToday: isSameDay(a.date, now),
       _isFuture: new Date(a.date) >= new Date(now.toDateString()),
       _isActive: ACTIVE_STATUSES.includes(a.status),
       _isCompleted: COMPLETED_STATUSES.includes(a.status),
-      _needsAction: a.status === "approved" || a.status === "payment_pending" || a.status === "review_eligible",
     }));
   }, [appointments]);
 
-  const tabbed = useMemo(() => {
-    return withComputed.filter((a) => {
-      switch (tab) {
-        case "today": return a._isToday && a.status !== "cancelled";
-        case "upcoming": return a._isActive && a._isFuture;
-        case "awaitingAction": return a._needsAction;
-        case "completed": return a._isCompleted;
-        case "cancelled": return a.status === "cancelled";
-        default: return true;
-      }
-    });
-  }, [withComputed, tab]);
-
-  const filtered = useMemo(() => {
-    return tabbed.filter((a) => {
-      const doctorName = a.doctorId?.userId?.name || "Doctor Removed";
-      return doctorName.toLowerCase().includes(search.toLowerCase());
-    });
-  }, [tabbed, search]);
-
-  const stats = {
-    total: appointments.length,
-    today: withComputed.filter((a) => a._isToday && a.status !== "cancelled").length,
-    upcoming: withComputed.filter((a) => a._isActive && a._isFuture).length,
-    completed: withComputed.filter((a) => a._isCompleted).length,
-  };
-
-  // The single soonest active appointment — used for the AI prep panel,
-  // mirroring the exact pattern already used on the Patient Dashboard.
-  const nextAppointment = useMemo(() => {
-    return withComputed
-      .filter((a) => a._isActive && a._isFuture)
-      .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
-  }, [withComputed]);
+  const stats = summary;
 
   if (isLoading) return <Loader label="Loading appointments..." />;
 
@@ -196,8 +228,8 @@ function PatientAppointments() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm font-black uppercase tracking-[0.18em] text-blue-600">Appointment Workspace</p>
-          <h1 className="mt-2 text-3xl font-black">My Appointments</h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <h1 className="mt-2 text-3xl font-black text-slate-950">My Appointments</h1>
+          <p className="mt-2 text-sm text-slate-600">
             Your command center — track status, payments, prescriptions and follow-ups in one place.
           </p>
         </div>
@@ -212,24 +244,24 @@ function PatientAppointments() {
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <Card>
-          <CalendarDays className="text-blue-600" />
-          <p className="mt-4 text-3xl font-black">{stats.total}</p>
-          <p className="text-sm font-bold text-slate-500">Total Appointments</p>
+          <CalendarDays className="text-blue-700" />
+          <p className="mt-4 text-3xl font-black text-slate-950">{stats.total}</p>
+          <p className="text-sm font-bold text-slate-600">Total Appointments</p>
         </Card>
         <Card>
-          <Clock3 className="text-amber-600" />
-          <p className="mt-4 text-3xl font-black">{stats.today}</p>
-          <p className="text-sm font-bold text-slate-500">Today</p>
+          <Clock3 className="text-amber-700" />
+          <p className="mt-4 text-3xl font-black text-slate-950">{stats.today}</p>
+          <p className="text-sm font-bold text-slate-600">Today</p>
         </Card>
         <Card>
-          <CalendarDays className="text-blue-600" />
-          <p className="mt-4 text-3xl font-black">{stats.upcoming}</p>
-          <p className="text-sm font-bold text-slate-500">Upcoming</p>
+          <CalendarDays className="text-blue-700" />
+          <p className="mt-4 text-3xl font-black text-slate-950">{stats.upcoming}</p>
+          <p className="text-sm font-bold text-slate-600">Upcoming</p>
         </Card>
         <Card>
-          <CheckCircle2 className="text-emerald-600" />
-          <p className="mt-4 text-3xl font-black">{stats.completed}</p>
-          <p className="text-sm font-bold text-slate-500">Completed</p>
+          <CheckCircle2 className="text-emerald-700" />
+          <p className="mt-4 text-3xl font-black text-slate-950">{stats.completed}</p>
+          <p className="text-sm font-bold text-slate-600">Completed</p>
         </Card>
       </div>
 
@@ -245,8 +277,8 @@ function PatientAppointments() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
             {TABS.map((tb) => (
-              <button key={tb.key} onClick={() => setTab(tb.key)}
-                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${tab === tb.key ? "bg-blue-600 text-white shadow-lg" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+              <button key={tb.key} onClick={() => { setTab(tb.key); setPage(1); }}
+                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${tab === tb.key ? "bg-teal-700 text-white shadow-sm" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
                 {tb.label}
               </button>
             ))}
@@ -263,11 +295,11 @@ function PatientAppointments() {
         </div>
       </Card>
 
-      {!filtered.length ? (
+      {!withComputed.length ? (
         <EmptyState title="No appointments found" description="Appointments matching your filters will appear here." />
       ) : (
         <div className="space-y-4">
-          {filtered.map((appointment) => {
+          {withComputed.map((appointment) => {
             const doctor = appointment.doctorId;
             const doctorUserId = doctor?.userId?._id;
             const prescription = prescriptionByAppointment.get(String(appointment._id));
@@ -447,6 +479,14 @@ function PatientAppointments() {
               </Card>
             );
           })}
+          {pagination.pages > 1 && (
+            <Pagination
+              page={pagination.page}
+              pages={pagination.pages}
+              total={pagination.total}
+              onPageChange={(nextPage) => setPage(nextPage)}
+            />
+          )}
         </div>
       )}
 

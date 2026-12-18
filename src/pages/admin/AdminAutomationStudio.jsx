@@ -841,7 +841,7 @@ function AdminAutomationStudio() {
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg"><Workflow size={20} /></span>
           <div>
             <h1 className="text-2xl font-black text-slate-950">Automation Studio</h1>
-            <p className="text-sm text-slate-500">No-code automation builder — real triggers, real conditions, real actions.</p>
+            <p className="text-sm text-slate-600">No-code automation builder — real triggers, real conditions, real actions.</p>
           </div>
         </div>
         <Button to="/admin/monitoring" variant="secondary">

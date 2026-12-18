@@ -148,7 +148,7 @@ function PatientDashboard() {
         refundsRes,
         savedDoctorsRes,
       ] = await Promise.all([
-        appointmentApi.getAppointments({ limit: 100 }),
+        appointmentApi.getAppointments({ page: 1, limit: 25 }),
         patientWorkflowApi.getFamily().catch(() => ({ data: { familyMembers: [] } })),
         patientWorkflowApi.getInsurance().catch(() => ({ data: { policies: [] } })),
         patientWorkflowApi.getReports().catch(() => ({ data: { reports: [] } })),

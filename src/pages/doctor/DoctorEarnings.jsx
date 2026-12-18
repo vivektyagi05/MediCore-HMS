@@ -312,7 +312,7 @@ function DoctorEarnings() {
         <div>
           <p className="text-sm font-black uppercase tracking-[0.18em] text-blue-600">Financial Control Center</p>
           <h1 className="mt-2 text-3xl font-black text-slate-950">{t("doctor.earnings.heading") || "Earnings Dashboard"}</h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-600">
             What you earned, what was actually collected, what&apos;s pending, refunded, or already settled — sourced from
             your real payment and payout records.
           </p>
@@ -346,7 +346,7 @@ function DoctorEarnings() {
               key={key}
               type="button"
               onClick={() => setPeriod(key)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${period === key ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${period === key ? "bg-blue-700 text-white" : "bg-slate-200/70 text-slate-800 hover:bg-slate-200"}`}
             >
               {label}
             </button>
@@ -354,7 +354,7 @@ function DoctorEarnings() {
           <button
             type="button"
             onClick={() => setShowCustomRange((v) => !v)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${showCustomRange ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${showCustomRange ? "bg-violet-700 text-white" : "bg-slate-200/70 text-slate-800 hover:bg-slate-200"}`}
           >
             Custom Range
           </button>

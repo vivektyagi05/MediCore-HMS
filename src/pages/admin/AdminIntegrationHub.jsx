@@ -33,7 +33,7 @@ function HealthList({ tick }) {
   const [selected, setSelected] = useState(null);
   const [explain, setExplain] = useState(null);
   const [explainLoading, setExplainLoading] = useState(false);
-  const { showError } = useToast();
+  const { error: toastError } = useToast();
 
   useEffect(() => {
     let active = true;
@@ -55,7 +55,7 @@ function HealthList({ tick }) {
       const res = await integrationHubApi.explainEdge(edge.id);
       setExplain(res.data);
     } catch (err) {
-      showError(getApiErrorMessage(err));
+      toastError(getApiErrorMessage(err));
     } finally {
       setExplainLoading(false);
     }

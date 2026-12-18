@@ -186,7 +186,7 @@ function AdminUserManagement() {
         <div>
           <p className="mb-1 text-xs font-bold uppercase tracking-wide text-royal-600">Platform Administration</p>
           <h1 className="text-2xl font-black text-slate-950">User Management</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             Every account on the platform — admins, doctors, receptionists, and patients. Doctor and patient rows deep-link to their
             dedicated workspace for clinical/medical detail.
           </p>
@@ -223,7 +223,7 @@ function AdminUserManagement() {
             <AdminTable columns={columns} data={users} isLoading={loading} emptyTitle="No users found" />
             {pagination && pagination.totalPages > 1 && (
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-                <p className="text-xs font-semibold text-slate-400">
+                <p className="text-xs font-semibold text-slate-600">
                   Page {pagination.page} of {pagination.totalPages} · {pagination.total} account{pagination.total === 1 ? "" : "s"}
                 </p>
                 <div className="flex gap-2">

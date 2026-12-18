@@ -47,7 +47,7 @@ export default function PatientDoctors() {
       setLoading(true);
       const [savedRes, apptRes] = await Promise.all([
         patientWorkflowApi.getSavedDoctors(),
-        appointmentApi.getAppointments({ limit: 200 }),
+        appointmentApi.getAppointments({ page: 1, limit: 25 }),
       ]);
       setSavedDoctors(savedRes?.data?.savedDoctors || []);
       setAppointments(apptRes?.data?.appointments || []);

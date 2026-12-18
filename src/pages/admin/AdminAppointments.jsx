@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Download,
   Eye,
   IndianRupee,
   ListChecks,
@@ -32,6 +33,7 @@ import Select from "../../components/ui/Select";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { useRealtime } from "../../context/RealtimeContext";
 import { useToast } from "../../context/ToastContext";
+import { downloadAdminCsvExport } from "../../utils/csvDownload";
 import {
   appointmentStatusLabel,
   appointmentStatusTone,
@@ -261,6 +263,14 @@ function AdminAppointments() {
         eyebrow="Appointment Operations"
         title="Appointment Operations Workspace"
         description="A single operational queue for every appointment — patient, doctor, payment, and clinical state, in one place."
+        action={
+          <Button
+            variant="secondary"
+            onClick={() => downloadAdminCsvExport({ resource: "appointments", filters: { status: filters.status }, toast })}
+          >
+            <Download size={16} /> Export CSV
+          </Button>
+        }
       />
       <AppointmentOperationsOverview />
 

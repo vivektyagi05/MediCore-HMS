@@ -90,7 +90,7 @@ function AdminNotifications() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-950">Notification Center</h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-600">
             Appointments, payments, refunds, reviews, and system alerts in one operational feed.
           </p>
         </div>
@@ -153,7 +153,7 @@ function AdminNotifications() {
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900">{notification.title}</p>
                         <p className="text-sm text-slate-600">{notification.message}</p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs font-medium text-slate-600">
                           {new Date(notification.createdAt).toLocaleString()}
                         </p>
                       </div>

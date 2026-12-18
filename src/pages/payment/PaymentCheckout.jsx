@@ -97,15 +97,20 @@ function PaymentCheckout() {
       setError("");
 
       try {
-        const [appointmentResponse, walletResponse] = await Promise.all([
-          appointmentApi.getAppointments({ limit: 100 }),
+        const [appointmentResponse, singleRes, walletResponse] = await Promise.all([
+          appointmentApi.getAppointments({ limit: 25, status: "approved,payment_pending" }),
+          appointmentId ? appointmentApi.getAppointment(appointmentId).catch(() => null) : Promise.resolve(null),
           walletApi.getWallet(),
         ]);
         const appointmentList = appointmentResponse.data.appointments || [];
+        const singleAppt = singleRes?.data?.appointment || singleRes?.data || null;
+        if (singleAppt && !appointmentList.some((item) => item._id === singleAppt._id)) {
+          appointmentList.unshift(singleAppt);
+        }
         setAppointments(appointmentList);
         setWallet(walletResponse.data.wallet);
 
-        const selected = appointmentList.find((item) => item._id === appointmentId);
+        const selected = appointmentList.find((item) => item._id === appointmentId) || singleAppt;
         if (!selected) throw new Error("Appointment was not found for your account");
         if (selected.paymentStatus === "paid") throw new Error("This appointment is already paid");
       } catch (loadError) {

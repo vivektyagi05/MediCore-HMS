@@ -3,6 +3,7 @@ import {
   CheckCircle,
   CheckCircle2,
   CircleSlash,
+  Download,
   Plus,
   ShieldAlert,
   Trash2,
@@ -33,6 +34,7 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import Textarea from "../../components/ui/Textarea";
 import { useToast } from "../../context/ToastContext";
 import { useI18n } from "../../i18n/I18nContext";
+import { downloadAdminCsvExport } from "../../utils/csvDownload";
 
 const emptyForm = { userId: "", specialization: "", specializationType: "MASTER", specializationMasterId: "", specializationOther: "", experience: 0, fees: 0 };
 
@@ -430,9 +432,17 @@ function AdminDoctors() {
         title="Doctor workspace"
         description="Verification, documents, availability, performance, reputation, and earnings — one connected view per doctor."
         action={
-          <Button onClick={openCreateModal}>
-            <Plus size={18} /> {t("admin.doctors.addDoctor")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => downloadAdminCsvExport({ resource: "doctors", toast })}
+            >
+              <Download size={16} /> Export CSV
+            </Button>
+            <Button onClick={openCreateModal}>
+              <Plus size={18} /> {t("admin.doctors.addDoctor")}
+            </Button>
+          </div>
         }
       />
 

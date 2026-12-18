@@ -246,7 +246,7 @@ function WalletDashboard() {
                         <p className="font-black capitalize text-slate-950">{transaction.type.replace("_", " ")}</p>
                         <p className="mt-1 text-sm font-semibold text-slate-500">{new Date(transaction.createdAt).toLocaleString()}</p>
                         {transaction.referenceId && (
-                          <p className="mt-1 text-xs font-semibold text-slate-400">Ref: {transaction.referenceId}</p>
+                          <p className="mt-1 text-xs font-semibold text-slate-600">Ref: {transaction.referenceId}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-3">

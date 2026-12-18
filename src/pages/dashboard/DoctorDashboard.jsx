@@ -97,8 +97,8 @@ function DoctorDashboard() {
     try {
       const todayIso = new Date().toISOString();
       const [apptRes, pendingRes, earningsRes, patientsRes, reviewsRes, scheduleRes, todayCapacityRes, analyticsRes, commandCenterRes] = await Promise.all([
-        appointmentApi.getAppointments({ dateFrom: todayIso, limit: 100 }),
-        appointmentApi.getAppointments({ status: "pending", limit: 100 }),
+        appointmentApi.getAppointments({ dateFrom: todayIso, limit: 30 }),
+        appointmentApi.getAppointments({ status: "pending", limit: 30 }),
         doctorApi.getEarnings(),
         doctorApi.getPatients(),
         doctorApi.getReviews(),
@@ -316,7 +316,7 @@ function DoctorDashboard() {
   return (
     <div className="space-y-6">
       <DoctorHero
-        firstName={user?.name?.split(" ")[0]}
+        firstName={String(user?.name || "").replace(/^dr\.?\s+/i, "").trim().split(/\s+/)[0]}
         clinicOpenToday={clinicOpenToday}
         todayCount={todaysAppointments.length}
         completedCount={completedTodayCount}
@@ -340,19 +340,19 @@ function DoctorDashboard() {
 
       <Card className="!p-4">
         <div className="flex items-center gap-3">
-          <Search size={18} className="text-slate-400" />
+          <Search size={18} className="text-slate-500" />
           <input aria-label="Smart search: find a patient by name or email"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Smart search: find a patient by name or email…"
-            className="w-full bg-transparent text-sm font-semibold text-slate-800 outline-none placeholder:text-slate-400"
+            className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-500"
           />
         </div>
         {searchResults.length > 0 && (
           <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
             {searchResults.map((p) => (
               <Button key={p._id} variant="secondary" to={`/doctor/clinical?patientId=${p._id}&tab=history`} className="!w-full !justify-start">
-                {p.name} <span className="ml-2 text-xs text-slate-400">{p.email}</span>
+                {p.name} <span className="ml-2 text-xs text-slate-600">{p.email}</span>
               </Button>
             ))}
           </div>

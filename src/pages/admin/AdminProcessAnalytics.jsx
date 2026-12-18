@@ -41,13 +41,13 @@ const RANGE_OPTIONS = [7, 30, 90];
 
 function StatTile({ label, value, hint, icon: Icon, tone = "neutral" }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white/60 p-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{label}</p>
-        {Icon && <Icon size={16} className="text-slate-400" />}
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-600">{label}</p>
+        {Icon && <Icon size={16} className="text-slate-600" />}
       </div>
-      <p className={`mt-1 text-2xl font-black ${tone === "danger" ? "text-rose-600" : tone === "success" ? "text-emerald-600" : "text-slate-950"}`}>{value}</p>
-      {hint && <p className="mt-1 text-xs font-semibold text-slate-400">{hint}</p>}
+      <p className={`mt-1 text-2xl font-black ${tone === "danger" ? "text-rose-700" : tone === "success" ? "text-emerald-700" : "text-slate-950"}`}>{value}</p>
+      {hint && <p className="mt-1 text-xs font-semibold text-slate-600">{hint}</p>}
     </div>
   );
 }
@@ -252,7 +252,7 @@ function AdminProcessAnalytics() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-slate-950">Process Analytics &amp; Optimization</h1>
-          <p className="text-sm font-semibold text-slate-500">Measure, understand, and improve every real process running through Process Designer.</p>
+          <p className="text-sm font-semibold text-slate-600">Measure, understand, and improve every real process running through Process Designer.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" to="/admin/process-governance">

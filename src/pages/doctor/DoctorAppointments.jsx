@@ -267,7 +267,7 @@ function DoctorAppointments() {
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-royal-600">Doctor Appointments</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Appointment Intelligence</h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-600">
             Your clinical schedule and the work that needs your attention today.
           </p>
         </div>

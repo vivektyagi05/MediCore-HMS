@@ -105,8 +105,8 @@ function DoctorSmartInbox() {
   }, [search, categoryFilter, priorityFilter, unreadOnly]);
 
   // Realtime (STEP 8): dashboardSyncTick covers appointment/payment socket
-  // events, but several producers (review, document, verification,
-  // subscription) only ever emit "notification:new" — a signal
+  // events, but several producers (review, document, verification) only ever
+  // emit "notification:new" — a signal
   // RealtimeContext already captures into `notifications`, just not one
   // this page previously listened to. Reacting to the newest notification's
   // id + list length (not the whole array reference) means a read-state-only

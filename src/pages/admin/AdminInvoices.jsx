@@ -239,7 +239,6 @@ function AdminInvoices() {
             >
               <option value="">All billing types</option>
               <option value="consultation">Consultation</option>
-              <option value="subscription">Subscription</option>
             </Select>
           </FilterBar>
 

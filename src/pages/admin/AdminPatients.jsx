@@ -3,6 +3,7 @@ import {
   Baby,
   Calendar,
   CalendarClock,
+  Download,
   Eye,
   IndianRupee,
   ShieldCheck,
@@ -31,6 +32,7 @@ import Select from "../../components/ui/Select";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { useRealtime } from "../../context/RealtimeContext";
 import { useToast } from "../../context/ToastContext";
+import { downloadAdminCsvExport } from "../../utils/csvDownload";
 
 const riskTone = { high: "danger", medium: "warning", low: "success" };
 
@@ -215,8 +217,8 @@ function AdminPatients() {
       render: (row) => (
         <div>
           <p className="font-bold text-slate-950">{row.name}</p>
-          <p className="text-xs text-slate-500">{row.email}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600">{row.email}</p>
+          <p className="text-xs text-slate-600">
             {row.age != null ? `${row.age} yrs` : "Age not on file"}
             {row.gender && ` · ${row.gender}`}
           </p>
@@ -229,7 +231,7 @@ function AdminPatients() {
       render: (row) => (
         <div className="text-xs text-slate-600">
           <p>{row.medicalConditions?.length ? row.medicalConditions.slice(0, 2).join(", ") : "No conditions on file"}</p>
-          {row.allergies?.length > 0 && <p className="font-semibold text-amber-600">Allergy on file</p>}
+          {row.allergies?.length > 0 && <p className="font-semibold text-amber-800">Allergy on file</p>}
           <StatusBadge tone={riskTone[row.riskLevel] || "neutral"} className="mt-1">
             {row.riskLevel} risk
           </StatusBadge>
@@ -253,14 +255,14 @@ function AdminPatients() {
       render: (row) => (
         <div className="text-xs text-slate-600">
           {row.financialRestricted ? (
-            <p className="text-slate-400">Financial: restricted</p>
+            <p className="text-slate-600">Financial: restricted</p>
           ) : (
             <p className={row.outstandingAmount > 0 ? "font-semibold text-rose-600" : ""}>Outstanding: ₹{row.outstandingAmount}</p>
           )}
           <p>{row.hasInsurance ? "Insured" : "No insurance on file"}</p>
           <p>{row.reportsCount} report(s) · {row.prescriptionsCount} prescription(s)</p>
           {row.needsAttention && (
-            <p className="flex items-center gap-1 font-bold text-amber-600">
+            <p className="flex items-center gap-1 font-bold text-amber-800">
               <AlertTriangle size={12} /> Needs attention ({row.attentionCount})
             </p>
           )}
@@ -312,6 +314,14 @@ function AdminPatients() {
         eyebrow="Patient Management"
         title="Patients Management Workspace"
         description="Understand and operate a patient from one place — identity, health context, history, and what needs attention."
+        action={
+          <Button
+            variant="secondary"
+            onClick={() => downloadAdminCsvExport({ resource: "patients", toast })}
+          >
+            <Download size={16} /> Export CSV
+          </Button>
+        }
       />
 
       {stats && (

@@ -77,7 +77,8 @@ const buildListFilter = async (rawQuery) => {
   const query = Object.fromEntries(["doctorId", "rating", "sentiment", "replied", "pinned", "search"].map((key) => [key, queryString(rawQuery, key)]));
   const filter = { ...NOT_DELETED };
 
-  if (query.doctorId && mongoose.Types.ObjectId.isValid(query.doctorId)) {
+  if (query.doctorId !== undefined && query.doctorId !== "") {
+    if (!mongoose.Types.ObjectId.isValid(query.doctorId)) throw new AppError("Invalid doctorId filter", 400);
     filter.doctorId = query.doctorId;
   }
   // A-15: an explicit rating and a sentiment bound must both hold (previously the explicit rating was dropped).

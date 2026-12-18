@@ -6,6 +6,7 @@ import CMSPage from "../../models/CMSPage.js";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { AppError } from "../../middleware/errorMiddleware.js";
 import { writeAdminLog } from "../../utils/adminAudit.js";
+import { env } from "../../config/env.js";
 import { normalizeSeo, objectIdArray, sanitizePlainContent, slugify, stringArray } from "../../services/contentHelpers.js";
 import { serializeArticlePublic } from "../../services/articlePublicSerializer.js";
 
@@ -130,7 +131,7 @@ export const updateCMSPage = asyncHandler(async (req, res) => {
   }
   const page = await CMSPage.findByIdAndUpdate(req.params.id, { $set: { ...payload, updatedBy: req.user._id } }, { returnDocument: "after", runValidators: true });
   if (payload.bannerImage !== undefined && payload.bannerImage !== before.bannerImage && before.bannerImage?.startsWith("/uploads/cms/")) {
-    fs.unlink(path.resolve(process.cwd(), before.bannerImage.slice(1)), () => {});
+    fs.unlink(path.resolve(env.storage.localRoot, "cms", path.basename(before.bannerImage)), () => {});
   }
   await writeAdminLog({ req, action: payload.status && payload.status !== before.status ? `content.${payload.status}` : "content.update", resourceType: page.contentType === "article" ? "article" : "cms_page", resourceId: page._id.toString(), metadata: { previousStatus: before.status, status: page.status } });
   res.json({ success: true, data: { page }, message: "Content updated successfully" });
@@ -151,7 +152,7 @@ export const deleteCMSPage = asyncHandler(async (req, res) => {
   if (!page) throw new AppError("Content not found", 404);
   if (page.contentType === "article" && page.status === "published") throw new AppError("Published articles must be archived before deletion", 409);
   await CMSPage.findByIdAndDelete(req.params.id);
-  if (page.bannerImage?.startsWith("/uploads/cms/")) fs.unlink(path.resolve(process.cwd(), page.bannerImage.slice(1)), () => {});
+  if (page.bannerImage?.startsWith("/uploads/cms/")) fs.unlink(path.resolve(env.storage.localRoot, "cms", path.basename(page.bannerImage)), () => {});
   await writeAdminLog({ req, action: "content.delete", resourceType: page.contentType === "article" ? "article" : "cms_page", resourceId: req.params.id, severity: "warning" });
   res.json({ success: true, data: { id: req.params.id } });
 });

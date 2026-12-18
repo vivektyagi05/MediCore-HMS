@@ -28,14 +28,15 @@ import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { AppError } from "../../middleware/errorMiddleware.js";
 import { userHasPermission } from "../../middleware/adminMiddleware.js";
 import { queryNumber, queryString } from "../../utils/queryParams.js";
+import { cached } from "../../utils/shortTtlCache.js";
 import {
   buildAttentionPatientCountPipeline,
   buildUpcomingPatientCountPipeline,
   countFrom,
 } from "../../services/patientAdminStatsPipelines.js";
 import { writeAdminLogSafe } from "../../utils/adminAudit.js";
-import { downloadFile } from "../../utils/fileDownload.js";
 import { sendStoredPdf } from "../../services/pdfDocumentStore.js";
+import { streamStoredAsset } from "../../services/signedFileAccessService.js";
 import {
   buildPatientAggregates,
   computeAttentionItems,
@@ -198,9 +199,10 @@ export const listPatientsAdmin = asyncHandler(async (req, res) => {
   };
   const sort = (Object.prototype.hasOwnProperty.call(sortMap, query.sort) && sortMap[query.sort]) || sortMap.newest;
 
+  const countLoader = () => User.countDocuments(filter);
   const [patients, total] = await Promise.all([
     User.find(filter).select("-password").sort(sort).skip(skip).limit(limit).lean(),
-    User.countDocuments(filter),
+    query.search ? cached(`admin:patients:count:${JSON.stringify(req.query)}`, 10_000, countLoader) : countLoader(),
   ]);
 
   // The list only needs counts/dates, never the doctor's name, so the doctor -> user populate is skipped here.
@@ -471,7 +473,14 @@ export const downloadPatientReportAdmin = asyncHandler(async (req, res) => {
   if (!report) throw new AppError("Report not found", 404);
   // A-11: access record (ids only: no file name/title, which can itself be sensitive). Best-effort, never blocks the download.
   await writeAdminLogSafe({ req, action: "patient.report_download", resourceType: "MedicalReport", resourceId: report._id, metadata: { patientId: report.userId } });
-  downloadFile(res, report.filePath, report.fileName);
+  await streamStoredAsset(res, {
+    storageKey: report.storageKey,
+    legacyPath: report.filePath,
+    legacyCategory: "patient-reports",
+    fileName: report.fileName || `report-${report._id}`,
+    mimeType: report.mimeType,
+    notFoundMessage: "Report file not found",
+  });
 });
 
 export const downloadPatientPrescriptionAdmin = asyncHandler(async (req, res) => {

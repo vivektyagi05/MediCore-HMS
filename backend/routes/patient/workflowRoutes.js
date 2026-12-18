@@ -1,6 +1,4 @@
 import { requireFeatureEnabled } from "../../services/featureToggleService.js";
-import { localCategoryDir } from "../../storage/storageService.js";
-import path from "path";
 import multer from "multer";
 import { Router } from "express";
 import {
@@ -9,6 +7,7 @@ import {
   deactivateFamilyMember,
   deleteInsurance,
   deleteReport,
+  downloadInsuranceDocument,
   downloadPatientCertificate,
   downloadPatientPrescription,
   downloadReport,
@@ -18,10 +17,12 @@ import {
   getHealthJourney,
   getHealthProfileOverview,
   getHealthTimeline,
+  getInsuranceSignedUrl,
   getInsuranceUtilization,
   getPatientNotifications,
   getProfileCompletion,
   getReportCategories,
+  getReportSignedUrl,
   listFamilyMembers,
   listInsurance,
   listPatientCertificates,
@@ -44,34 +45,19 @@ import { ROLES } from "../../constants/roles.js";
 import { protect } from "../../middleware/authMiddleware.js";
 import { authorizeRoles } from "../../middleware/roleMiddleware.js";
 
-const makeStorage = (category) =>
-  multer.diskStorage({
-    // DOCKER-PATH FIX: was a bare "storage/..." string resolved against
-    // process.cwd() -- inside the built image that is /app, not
-    // /app/backend/storage (the actual persistent volume mount point; see
-    // docker-compose.yml and storage/storageService.js). localCategoryDir()
-    // resolves against the same absolute, Docker-volume-matching root every
-    // other storage consumer now uses.
-    destination: (_req, _file, cb) => cb(null, localCategoryDir(category)),
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
-    },
-  });
-
 const fileFilter = (_req, file, cb) => {
   const allowed = ["application/pdf", "image/png", "image/jpeg"];
   cb(null, allowed.includes(file.mimetype));
 };
 
 const reportUpload = multer({
-  storage: makeStorage("patient-reports"),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter,
 });
 
 const insuranceUpload = multer({
-  storage: makeStorage("insurance-documents"),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter,
 });
@@ -88,6 +74,7 @@ router.post("/reports", reportUpload.single("report"), uploadReport);
 router.patch("/reports/:id", updateReport);
 router.delete("/reports/:id", deleteReport);
 router.get("/reports/:id/download", downloadReport);
+router.post("/reports/:id/signed-url", getReportSignedUrl);
 
 router.get("/prescriptions", listPatientPrescriptions);
 router.get("/prescriptions/:id/download", downloadPatientPrescription);
@@ -105,6 +92,8 @@ router.get("/insurance", listInsurance);
 router.post("/insurance", insuranceUpload.single("document"), createInsurance);
 router.patch("/insurance/:id", insuranceUpload.single("document"), updateInsurance);
 router.delete("/insurance/:id", deleteInsurance);
+router.get("/insurance/:id/download", downloadInsuranceDocument);
+router.post("/insurance/:id/signed-url", getInsuranceSignedUrl);
 router.post("/insurance/:id/claim", submitInsuranceClaim);
 router.get("/insurance/:id/utilization", getInsuranceUtilization);
 

@@ -26,6 +26,8 @@ import { serializeServicePublic } from "../services/servicePublicSerializer.js";
 import { serializeArticlePublic } from "../services/articlePublicSerializer.js";
 import { getHomeSeoData } from "../services/seoInfrastructureService.js";
 import { listMasterData, MASTER_KINDS, resolveCanonicalFilterValue, validateCanonicalLocationFilters } from "../services/masterDataService.js";
+import { getPublicFacilitiesDirectory, getFacilitySpatialBlueprint } from "../services/hospitalHierarchyService.js";
+import { cached } from "../utils/shortTtlCache.js";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -37,8 +39,10 @@ const PUBLIC_DOCTOR_BASE = Object.freeze({
 });
 
 const getPublicDoctorUserIds = async () => {
-  const users = await User.find({ role: "doctor", isActive: true }).select("_id").lean();
-  return users.map((user) => user._id);
+  return cached("public:doctor-user-ids", 10_000, async () => {
+    const users = await User.find({ role: "doctor", isActive: true }).select("_id").lean();
+    return users.map((user) => user._id);
+  });
 };
 
 const publicDoctorFilter = (userIds) => ({
@@ -101,34 +105,33 @@ export const getHospitalInfo = asyncHandler(async (_req, res) => {
 // ─── Home Page Stats ─────────────────────────────────────────────────────────
 
 export const getHomeStats = asyncHandler(async (_req, res) => {
-  const publicUserIds = await getPublicDoctorUserIds();
-  const publicDoctorBase = publicDoctorFilter(publicUserIds);
-  const publicDoctors = await Doctor.find(publicDoctorBase).select("_id").lean();
-  const publicDoctorIds = publicDoctors.map((doctor) => doctor._id);
-  const [totalDoctors, verifiedDoctors, totalConsultations] = await Promise.all([
-    Promise.resolve(publicDoctors.length),
-    Promise.resolve(publicDoctors.length),
-    Appointment.countDocuments({
-      doctorId: { $in: publicDoctorIds },
-      status: { $in: ["completed", "review_eligible", "consultation_completed"] },
-    }),
-  ]);
+  const data = await cached("public:home-stats", 15_000, async () => {
+    const publicUserIds = await getPublicDoctorUserIds();
+    const publicDoctorBase = publicDoctorFilter(publicUserIds);
+    const publicDoctors = await Doctor.find(publicDoctorBase).select("_id").lean();
+    const publicDoctorIds = publicDoctors.map((doctor) => doctor._id);
+    const [totalConsultations, specializations, cities] = await Promise.all([
+      Appointment.countDocuments({
+        doctorId: { $in: publicDoctorIds },
+        status: { $in: ["completed", "review_eligible", "consultation_completed"] },
+      }),
+      Doctor.distinct("specialization", publicDoctorBase),
+      Doctor.distinct("city", { ...publicDoctorBase, city: { $ne: "" } }),
+    ]);
 
-  const [specializations, cities] = await Promise.all([
-    Doctor.distinct("specialization", publicDoctorBase),
-    Doctor.distinct("city", { ...publicDoctorBase, city: { $ne: "" } }),
-  ]);
-
-  res.status(200).json({
-    success: true,
-    data: {
-      totalDoctors,
-      verifiedDoctors,
+    return {
+      totalDoctors: publicDoctors.length,
+      verifiedDoctors: publicDoctors.length,
       totalConsultations,
       totalSpecializations: specializations.length,
       totalCities: cities.filter(Boolean).length,
       patientsSatisfied: Math.round(totalConsultations * 0.94), // derived metric
-    },
+    };
+  });
+
+  res.status(200).json({
+    success: true,
+    data,
     message: "Stats fetched successfully",
   });
 });
@@ -136,28 +139,33 @@ export const getHomeStats = asyncHandler(async (_req, res) => {
 // ─── Home Page: Featured / Top-Rated / Recently Verified ────────────────────
 
 export const getFeaturedDoctors = asyncHandler(async (req, res) => {
-  const baseFilter = publicDoctorFilter(await getPublicDoctorUserIds());
+  const { topRated, recentlyVerified, countMap } = await cached("public:featured-doctors", 15_000, async () => {
+    const baseFilter = publicDoctorFilter(await getPublicDoctorUserIds());
 
-  const [topRated, recentlyVerified] = await Promise.all([
-    Doctor.find({ ...baseFilter, rating: { $gt: 0 } })
-      .populate("userId", "name")
-      .sort({ rating: -1, experience: -1 })
-      .limit(6)
-      .lean(),
-    Doctor.find(baseFilter)
-      .populate("userId", "name")
-      .sort({ verifiedAt: -1 })
-      .limit(4)
-      .lean(),
-  ]);
+    const [topRatedList, recentlyVerifiedList] = await Promise.all([
+      Doctor.find({ ...baseFilter, rating: { $gt: 0 } })
+        .populate("userId", "name")
+        .sort({ rating: -1, experience: -1 })
+        .limit(6)
+        .lean(),
+      Doctor.find(baseFilter)
+        .populate("userId", "name")
+        .sort({ verifiedAt: -1 })
+        .limit(4)
+        .lean(),
+    ]);
 
-  // Count reviews per doctor for top rated
-  const doctorIds = topRated.map((d) => d._id);
-  const reviewCounts = await Review.aggregate([
-    { $match: { doctorId: { $in: doctorIds }, adminDeleted: { $ne: true } } },
-    { $group: { _id: "$doctorId", count: { $sum: 1 } } },
-  ]);
-  const countMap = Object.fromEntries(reviewCounts.map((r) => [r._id.toString(), r.count]));
+    const doctorIds = topRatedList.map((d) => d._id);
+    const reviewCounts = await Review.aggregate([
+      { $match: { doctorId: { $in: doctorIds }, adminDeleted: { $ne: true } } },
+      { $group: { _id: "$doctorId", count: { $sum: 1 } } },
+    ]);
+    return {
+      topRated: topRatedList,
+      recentlyVerified: recentlyVerifiedList,
+      countMap: Object.fromEntries(reviewCounts.map((r) => [r._id.toString(), r.count])),
+    };
+  });
 
   res.status(200).json({
     success: true,
@@ -322,23 +330,26 @@ export const searchDoctors = asyncHandler(async (req, res) => {
   ]);
 
   const doctorIds = doctors.map((d) => d._id);
-  const reviewAggs = await Review.aggregate([
-    { $match: { doctorId: { $in: doctorIds }, adminDeleted: { $ne: true } } },
-    { $group: { _id: "$doctorId", count: { $sum: 1 }, avg: { $avg: "$rating" } } },
-  ]);
+  const [reviewAggs, consultCounts] = doctorIds.length
+    ? await Promise.all([
+        Review.aggregate([
+          { $match: { doctorId: { $in: doctorIds }, adminDeleted: { $ne: true } } },
+          { $group: { _id: "$doctorId", count: { $sum: 1 }, avg: { $avg: "$rating" } } },
+        ]),
+        Appointment.aggregate([
+          {
+            $match: {
+              doctorId: { $in: doctorIds },
+              status: { $in: ["completed", "review_eligible", "consultation_completed"] },
+            },
+          },
+          { $group: { _id: "$doctorId", count: { $sum: 1 } } },
+        ]),
+      ])
+    : [[], []];
   const reviewMap = Object.fromEntries(
     reviewAggs.map((r) => [r._id.toString(), { count: r.count, avg: r.avg }]),
   );
-
-  const consultCounts = await Appointment.aggregate([
-    {
-      $match: {
-        doctorId: { $in: doctorIds },
-        status: { $in: ["completed", "review_eligible", "consultation_completed"] },
-      },
-    },
-    { $group: { _id: "$doctorId", count: { $sum: 1 } } },
-  ]);
   const consultMap = Object.fromEntries(consultCounts.map((c) => [c._id.toString(), c.count]));
 
   let results = doctors.map((d) => ({
@@ -1135,4 +1146,16 @@ export const getPublicArticleBySlug = asyncHandler(async (req, res) => {
     ...(article.relatedServices?.length ? [{ relatedServices: { $in: article.relatedServices } }] : []),
   ] }] }).sort({ publishedAt: -1, _id: 1 }).limit(6).lean();
   res.json({ success: true, data: { article: serializeArticlePublic(article, req, req.query.locale || "en", { includeContent: true }), relatedArticles: related.map((item) => serializeArticlePublic(item, req, req.query.locale || "en")) } });
+});
+
+export const getPublicFacilities = asyncHandler(async (req, res) => {
+  const data = await getPublicFacilitiesDirectory({ hospitalId: req.query.hospitalId });
+  res.status(200).json({ success: true, data, message: "Public facility directory fetched" });
+});
+
+export const getPublicFacilityBlueprint = asyncHandler(async (req, res) => {
+  const data = await getFacilitySpatialBlueprint(req.params.facilityId, {
+    includeOperationalPatientState: false,
+  });
+  res.status(200).json({ success: true, data, message: "Public facility spatial blueprint fetched" });
 });

@@ -20,6 +20,7 @@ import { getLifecycleGraph, listAllowedActions, getBlockedTransitions, WORKFLOW_
 import { computeSla, buildSlaOverview } from "../../workflow/policies.js";
 import { executeWorkflowTransition } from "../../workflow/workflowEngine.js";
 import { paginateQueueItems } from "../../services/operationsQueuePagination.js";
+import { cached } from "../../utils/shortTtlCache.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Phase A6.2.1 — Enterprise Workflow Automation Core.
@@ -115,6 +116,7 @@ function buildOperationItem({ type, sourceId, priority, severity, createdAt, rea
 
 // ── Audit: every pending workflow, real document only ───────────────────
 async function fetchRawOperations() {
+  return cached("ops:raw-operations", 10_000, async () => {
   const now = Date.now();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -134,37 +136,65 @@ async function fetchRawOperations() {
     unreadCriticalNotifications,
   ] = await Promise.all([
     Doctor.find({ verificationStatus: "pending" })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt userId")
       .populate("userId", "name email")
       .lean(),
     RefundRequest.find({ status: "pending" })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt amount reason requestedBy paymentId")
       .populate("requestedBy", "name email")
       .lean(),
     Insurance.find({ claimStatus: { $in: ["submitted", "in_review"] } })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt provider claimStatus validTill claimAmount userId")
       .populate("userId", "name email")
       .lean(),
     MedicalReport.find({ severity: "critical", reviewedAt: null })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt title userId doctorId")
       .populate("userId", "name email")
       .populate("doctorId", "userId")
       .lean(),
     Payment.find({ status: PAYMENT_STATUS.FAILED, createdAt: { $gte: sevenDaysAgo } })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt totalAmount userId doctorId appointmentId")
       .populate("userId", "name email")
       .lean(),
     WebhookEvent.find({ status: "failed", createdAt: { $gte: sevenDaysAgo } })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt eventType provider failureReason")
       .lean(),
     CronRunLog.find({ status: "failed", createdAt: { $gte: sevenDaysAgo } })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt jobName error")
       .lean(),
-    Appointment.find({ date: { $gte: new Date(today.getTime() - 3 * DAY_MS) } })
+    Appointment.find({
+      date: { $gte: new Date(today.getTime() - 3 * DAY_MS) },
+      status: {
+        $in: [
+          APPOINTMENT_STATUS.PENDING,
+          APPOINTMENT_STATUS.APPROVED,
+          APPOINTMENT_STATUS.PAYMENT_COMPLETED,
+          APPOINTMENT_STATUS.CONSULTATION_STARTED,
+        ],
+      },
+    })
+      .sort({ date: -1 })
+      .limit(200)
       .select("patientId doctorId date reason symptoms painLevel timeSlot status")
       .populate("patientId", "name patientProfile.medicalConditions")
       .lean(),
     NotificationDelivery.find({ severity: "critical", readAt: null })
+      .sort({ createdAt: -1 })
+      .limit(150)
       .select("createdAt title message recipientId")
       .populate({ path: "recipientId", select: "role", match: { role: { $in: ADMIN_ROLES } } })
       .lean(),
@@ -395,6 +425,7 @@ async function fetchRawOperations() {
   }
 
   return items;
+  });
 }
 
 // ── Assignment System (Step 4) — overlay merge ──────────────────────────

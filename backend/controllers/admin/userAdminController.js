@@ -107,7 +107,7 @@ export const getUsers = asyncHandler(async (req, res) => {
     }
   }
 
-  const total = await User.countDocuments(filter);
+  const total = Object.keys(filter).length === 0 ? await User.estimatedDocumentCount() : await User.countDocuments(filter);
   const { page: safePage, pageSize: safePageSize, skip } = clampPagination(page, pageSize, { total });
 
   const users = await User.find(filter)

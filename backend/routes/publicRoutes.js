@@ -26,6 +26,8 @@ import {
   getDoctorCoverage,
   getPublicNextAvailability,
   getPublicDoctorAvailability,
+  getPublicFacilities,
+  getPublicFacilityBlueprint,
 } from "../controllers/publicController.js";
 
 const router = Router();
@@ -53,6 +55,8 @@ router.get("/articles/categories", getPublicArticleCategories);
 router.get("/articles/:slug", getPublicArticleBySlug);
 router.get("/articles", getPublicArticles);
 router.get("/hospital-info", getHospitalInfo);
+router.get("/facilities", getPublicFacilities);
+router.get("/facilities/:facilityId/blueprint", getPublicFacilityBlueprint);
 
 // Doctor-authenticated routes (doctor portal)
 router.get(

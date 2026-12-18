@@ -46,6 +46,7 @@ import { buildFlowHealthRanking, buildCronHealthRanking, buildLiveCounters } fro
 import { buildFinanceOverview, buildFinancialHealth, buildFinanceAttentionQueue } from "../finance/financeAggregates.js";
 import { buildDoctorAttentionPipeline, buildReviewSummaryFromTotals, buildReviewSummaryPipeline } from "../reviewAdminAggregates.js";
 import { buildGovernanceOverview } from "../../process-governance/governanceAggregates.js";
+import { cached } from "../../utils/shortTtlCache.js";
 
 const { buildUnifiedQueue } = operationsInternal;
 
@@ -94,32 +95,9 @@ async function buildNeedsAttention() {
   };
 }
 
-// ── 8. Workflow / Automation Health ─────────────────────────────────────
-// Reuses A6.2.2 (Smart Assignment conflicts), A6.2.4 (Monitoring flow/cron
-// health), and the Unified Operations Queue's own overdue/at-risk counts
-// (already computed above in Needs Attention — passed in rather than
-// re-queried) for SLA breaches / overdue operations. No new monitoring
-// system, no new conflict-detection logic.
-async function buildWorkflowHealth(queueCounts) {
-  const [conflicts, flowHealth, cronHealth, liveCounters] = await Promise.all([
-    detectConflicts(),
-    buildFlowHealthRanking(),
-    buildCronHealthRanking(),
-    buildLiveCounters(),
-  ]);
-
-  return {
-    failedExecutionsToday: liveCounters.failed,
-    slaBreaches: queueCounts.overdue,
-    atRiskOperations: queueCounts.atRisk,
-    assignmentConflicts: conflicts.conflicts.length,
-    totalFlows: flowHealth.totalFlows,
-    publishedFlows: flowHealth.publishedFlows,
-    topFailingFlows: flowHealth.topFailing.slice(0, 3),
-    cronHealthyCount: cronHealth.healthyCount,
-    cronTotalCount: cronHealth.totalCount,
-  };
-}
+// ── 8. Workflow / Automation Health Helpers ───────────────────────────────
+// Conflict, flow-health, cron-health and live counters are fetched in parallel
+// inside getCommandCenterData above and merged with queueCounts.
 
 // ── 7. Reputation ────────────────────────────────────────────────────────
 // Reuses UI-8's review summary + the deterministic review attention engine
@@ -184,58 +162,101 @@ async function buildDoctorAndContentSnapshot() {
 // completely omitted — never returned as a fabricated zero — when the
 // requesting admin lacks the permission that already gates its own page.
 export async function buildCommandCenterData({ canViewFinance, canViewOps }) {
-  const [executiveSection, needsAttentionSection, activitySection, reputationSection, contentSection] = await Promise.all([
-    safeSection(async () => ({ executive: await buildExecutiveDashboardData() })),
-    safeSection(async () => ({ needsAttention: await buildNeedsAttention() })),
-    safeSection(async () => ({ activity: await buildExecutiveTimeline(20) })),
-    safeSection(async () => ({ reputation: await buildReputationSnapshot() })),
-    safeSection(async () => ({ content: await buildDoctorAndContentSnapshot() })),
-  ]);
+  return cached(`command-center:${Boolean(canViewFinance)}:${Boolean(canViewOps)}`, 15_000, async () => {
+    const [
+      executiveSection,
+      needsAttentionSection,
+      activitySection,
+      reputationSection,
+      contentSection,
+      financeSection,
+      conflictAndMonitoring,
+      governanceSection,
+    ] = await Promise.all([
+      safeSection(async () => ({ executive: await buildExecutiveDashboardData() })),
+      safeSection(async () => ({ needsAttention: await buildNeedsAttention() })),
+      safeSection(async () => ({ activity: await buildExecutiveTimeline(20) })),
+      safeSection(async () => ({ reputation: await buildReputationSnapshot() })),
+      safeSection(async () => ({ content: await buildDoctorAndContentSnapshot() })),
+      canViewFinance
+        ? safeSection(async () => {
+            const [overview, attention] = await Promise.all([buildFinanceOverview(), buildFinanceAttentionQueue({ fastSummary: true })]);
+            const health = await buildFinancialHealth(overview, attention.items.length);
+            return { finance: { overview, health, attentionCounts: attention.counts } };
+          })
+        : Promise.resolve({ available: false, error: null, permissionDenied: true }),
+      canViewOps
+        ? safeSection(async () => {
+            const [conflictSummary, flowHealth, cronHealth, liveCounters] = await Promise.all([
+              detectConflicts(),
+              buildFlowHealthRanking(),
+              buildCronHealthRanking(),
+              buildLiveCounters(),
+            ]);
+            return { conflictSummary, flowHealth, cronHealth, liveCounters };
+          })
+        : Promise.resolve({ available: false, error: null, permissionDenied: true }),
+      canViewOps
+        ? safeSection(async () => ({ governance: await buildGovernanceOverview() }))
+        : Promise.resolve({ available: false, error: null, permissionDenied: true }),
+    ]);
 
-  const financeSection = canViewFinance
-    ? await safeSection(async () => {
-        const [overview, attention] = await Promise.all([buildFinanceOverview(), buildFinanceAttentionQueue()]);
-        const health = await buildFinancialHealth(overview, attention.items.length);
-        return { finance: { overview, health, attentionCounts: attention.counts } };
-      })
-    : { available: false, error: null, permissionDenied: true };
+    const workflowSection = canViewOps
+      ? conflictAndMonitoring.available
+        ? (() => {
+            const queueCounts = needsAttentionSection.available ? needsAttentionSection.needsAttention.counts : {};
+            const conflicts = conflictAndMonitoring.conflictSummary || {};
+            const cronHealth = conflictAndMonitoring.cronHealth || {};
+            const flowHealth = conflictAndMonitoring.flowHealth || {};
+            const liveCounters = conflictAndMonitoring.liveCounters || {};
+            return {
+              available: true,
+              error: null,
+              workflow: {
+                failedExecutionsToday: liveCounters.failed || 0,
+                slaBreaches: queueCounts.overdue || 0,
+                atRiskOperations: queueCounts.atRisk || 0,
+                assignmentConflicts: conflicts.conflicts?.length || 0,
+                totalFlows: flowHealth.totalFlows || 0,
+                publishedFlows: flowHealth.publishedFlows || 0,
+                topFailingFlows: (flowHealth.topFailing || []).slice(0, 3),
+                cronHealthyCount: cronHealth.healthyCount || 0,
+                cronTotalCount: cronHealth.totalCount || 0,
+              },
+            };
+          })()
+        : conflictAndMonitoring
+      : { available: false, error: null, permissionDenied: true };
 
-  const workflowSection = canViewOps
-    ? await safeSection(async () => ({
-        workflow: await buildWorkflowHealth(needsAttentionSection.available ? needsAttentionSection.needsAttention.counts : {}),
-      }))
-    : { available: false, error: null, permissionDenied: true };
+    return {
+      executive: executiveSection.available ? executiveSection.executive : null,
+      executiveError: executiveSection.available ? null : executiveSection.error,
 
-  const governanceSection = canViewOps ? await safeSection(async () => ({ governance: await buildGovernanceOverview() })) : { available: false, error: null, permissionDenied: true };
+      needsAttention: needsAttentionSection.available ? needsAttentionSection.needsAttention : null,
+      needsAttentionError: needsAttentionSection.available ? null : needsAttentionSection.error,
 
-  return {
-    executive: executiveSection.available ? executiveSection.executive : null,
-    executiveError: executiveSection.available ? null : executiveSection.error,
+      activity: activitySection.available ? activitySection.activity : [],
+      activityError: activitySection.available ? null : activitySection.error,
 
-    needsAttention: needsAttentionSection.available ? needsAttentionSection.needsAttention : null,
-    needsAttentionError: needsAttentionSection.available ? null : needsAttentionSection.error,
+      reputation: reputationSection.available ? reputationSection.reputation : null,
+      reputationError: reputationSection.available ? null : reputationSection.error,
 
-    activity: activitySection.available ? activitySection.activity : [],
-    activityError: activitySection.available ? null : activitySection.error,
+      content: contentSection.available ? contentSection.content : null,
+      contentError: contentSection.available ? null : contentSection.error,
 
-    reputation: reputationSection.available ? reputationSection.reputation : null,
-    reputationError: reputationSection.available ? null : reputationSection.error,
+      finance: financeSection.available ? financeSection.finance : null,
+      financeError: financeSection.permissionDenied ? null : financeSection.error,
+      financePermissionDenied: Boolean(financeSection.permissionDenied),
 
-    content: contentSection.available ? contentSection.content : null,
-    contentError: contentSection.available ? null : contentSection.error,
+      workflow: workflowSection.available ? workflowSection.workflow : null,
+      workflowError: workflowSection.permissionDenied ? null : workflowSection.error,
+      workflowPermissionDenied: Boolean(workflowSection.permissionDenied),
 
-    finance: financeSection.available ? financeSection.finance : null,
-    financeError: financeSection.permissionDenied ? null : financeSection.error,
-    financePermissionDenied: Boolean(financeSection.permissionDenied),
+      governance: governanceSection.available ? governanceSection.governance : null,
+      governanceError: governanceSection.permissionDenied ? null : governanceSection.error,
+      governancePermissionDenied: Boolean(governanceSection.permissionDenied),
 
-    workflow: workflowSection.available ? workflowSection.workflow : null,
-    workflowError: workflowSection.permissionDenied ? null : workflowSection.error,
-    workflowPermissionDenied: Boolean(workflowSection.permissionDenied),
-
-    governance: governanceSection.available ? governanceSection.governance : null,
-    governanceError: governanceSection.permissionDenied ? null : governanceSection.error,
-    governancePermissionDenied: Boolean(governanceSection.permissionDenied),
-
-    fetchedAt: new Date().toISOString(),
-  };
+      fetchedAt: new Date().toISOString(),
+    };
+  });
 }

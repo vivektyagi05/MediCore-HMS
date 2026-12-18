@@ -19,6 +19,7 @@ import { onlineFilter } from "../../socket/presenceQuery.js";
 import { emailService } from "../../services/emailService.js";
 import { buildPlatformOverviewData } from "./overviewAdminController.js";
 import { EMERGENCY_PATTERN } from "../doctor/commandCenterController.js";
+import { cached } from "../../utils/shortTtlCache.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Phase A5.1 — Executive Dashboard + Live Platform (Mission Control) +
@@ -125,6 +126,7 @@ function computeHealthScore({ cancellationRate, paymentFailureRate, dbHealthy, c
 
 // ── Executive Dashboard ─────────────────────────────────────────────────
 export const buildExecutiveDashboardData = async () => {
+  return cached("admin:executive-dashboard", 10_000, async () => {
   const today = startOfToday();
   const lastWeek = startOfLastWeek();
 
@@ -245,6 +247,7 @@ export const buildExecutiveDashboardData = async () => {
       paymentFailureRate: Number(paymentFailureRate.toFixed(1)),
     },
   };
+  });
 };
 
 export const getExecutiveDashboard = asyncHandler(async (_req, res) => {
@@ -258,6 +261,7 @@ export const getExecutiveDashboard = asyncHandler(async (_req, res) => {
 
 // ── Live Platform / Mission Control ─────────────────────────────────────
 export const buildMissionControlData = async () => {
+  return cached("admin:mission-control-live", 5_000, async () => {
   const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
@@ -309,6 +313,7 @@ export const buildMissionControlData = async () => {
       channels: channelStatus(),
     },
   };
+  });
 };
 
 export const getMissionControl = asyncHandler(async (_req, res) => {
@@ -325,6 +330,7 @@ export const getMissionControl = asyncHandler(async (_req, res) => {
 // by priority; each entry links to the existing admin page that already
 // handles it (no new resolution UI duplicated).
 export const buildSmartAlerts = async () => {
+  return cached("admin:smart-alerts", 10_000, async () => {
   const now = Date.now();
   const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
   const fourteenDaysFromNow = new Date(now + 14 * 24 * 60 * 60 * 1000);
@@ -437,6 +443,7 @@ export const buildSmartAlerts = async () => {
       low: alerts.filter((a) => a.priority === "low").length,
     },
   };
+  });
 };
 
 export const getSmartAlerts = asyncHandler(async (_req, res) => {

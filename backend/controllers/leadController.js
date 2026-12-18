@@ -223,3 +223,47 @@ export const addLeadNote = asyncHandler(async (req, res) => {
   await writeAdminLog({ req, action: "lead_note_added", resourceType: "Lead", resourceId: lead.publicId });
   res.status(201).json({ success: true, data: safeLead(lead, { admin: true }), message: "Internal note added" });
 });
+
+export const bulkUpdateLeadStatus = asyncHandler(async (req, res) => {
+  const { ids, status } = req.body || {};
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100) {
+    throw new AppError("Provide 1 to 100 lead ids", 400);
+  }
+  if (!statuses.has(status)) throw new AppError("Invalid status", 400);
+
+  const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
+  if (!validIds.length) throw new AppError("No valid lead ids supplied", 400);
+
+  const docs = await Lead.find({ _id: { $in: validIds } });
+  const now = new Date();
+  let updatedCount = 0;
+  const skipped = [];
+
+  for (const lead of docs) {
+    if (!transitions[lead.status]?.has(status)) {
+      skipped.push({ id: String(lead._id), publicId: lead.publicId, currentStatus: lead.status });
+      continue;
+    }
+    const previous = lead.status;
+    lead.status = status;
+    if (!lead.firstResponseAt && [LEAD_STATUSES.ACKNOWLEDGED, LEAD_STATUSES.IN_PROGRESS].includes(status)) lead.firstResponseAt = now;
+    if (status === LEAD_STATUSES.RESOLVED) lead.resolvedAt = now;
+    if (status === LEAD_STATUSES.CLOSED) lead.closedAt = now;
+    lead.timeline.push({ type: "status_changed", actorId: req.user._id, from: previous, to: status, note: "Bulk status update" });
+    await lead.save();
+    updatedCount += 1;
+  }
+
+  await writeAdminLog({
+    req,
+    action: "lead_bulk_status",
+    resourceType: "Lead",
+    metadata: { status, updatedCount, skippedCount: skipped.length },
+  });
+
+  res.status(200).json({
+    success: true,
+    data: { updatedCount, skipped },
+    message: `Updated ${updatedCount} lead(s) to ${status}`,
+  });
+});

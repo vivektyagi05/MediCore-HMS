@@ -1,6 +1,8 @@
 import fs from "fs";
 import PDFDocument from "pdfkit";
-import { assertValidUploadOrDelete } from "../../utils/fileValidation.js";
+import { assertValidBufferUpload, assertValidUploadOrDelete } from "../../utils/fileValidation.js";
+import { storageService } from "../../storage/storageService.js";
+import { signFileDownloadToken, streamStoredAsset } from "../../services/signedFileAccessService.js";
 import { logger } from "../../utils/logger.js";
 import Appointment from "../../models/Appointment.js";
 import Certificate from "../../models/Certificate.js";
@@ -15,7 +17,6 @@ import SavedDoctor from "../../models/SavedDoctor.js";
 import User from "../../models/User.js";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import { AppError } from "../../middleware/errorMiddleware.js";
-import { downloadFile } from "../../utils/fileDownload.js";
 import { sendStoredPdf } from "../../services/pdfDocumentStore.js";
 import { pickFamilyMemberFields } from "../../utils/familyMemberFields.js";
 import { clampPagination, buildPaginationMeta } from "../../utils/paginationValidation.js";
@@ -76,6 +77,7 @@ export const listReports = asyncHandler(async (req, res) => {
   const { page, pageSize, skip } = clampPagination(req.query.page, req.query.limit, { total });
 
   const reports = await MedicalReport.find(filter)
+    .select("-filePath -storageKey")
     .populate("doctorId", "specialization userId")
     .populate("familyMemberId", "name relation")
     .populate("appointmentId", "date timeSlot status paymentId invoiceId")
@@ -137,19 +139,27 @@ const resolveReportSharingTags = async (req) => {
 
 export const uploadReport = asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError("Report file is required", 400);
-  assertValidUploadOrDelete(req.file);
-  // Everything that can reject the request is validated BEFORE the report is
-  // created, and the already-stored upload is removed on any rejection so a
-  // failed request never leaves an orphan file behind.
+  if (req.file.buffer) {
+    assertValidBufferUpload(req.file);
+  } else {
+    assertValidUploadOrDelete(req.file);
+  }
   let sharing;
   try {
     if (!req.body.title || !req.body.category || !req.body.reportDate) throw new AppError("Title, category, and report date are required", 400);
     if (req.body.familyMemberId) await assertOwnedFamilyMember(req, req.body.familyMemberId);
     sharing = await resolveReportSharingTags(req);
   } catch (error) {
-    await fs.promises.unlink(req.file.path).catch(() => {});
+    if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
     throw error;
   }
+  const buffer = req.file.buffer || (await fs.promises.readFile(req.file.path));
+  const { key: storageKey } = await storageService.upload("patient-reports", buffer, {
+    originalName: req.file.originalname,
+    contentType: req.file.mimetype,
+  });
+  if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
+
   const severity = ["normal", "urgent", "critical"].includes(req.body.severity) ? req.body.severity : "normal";
   const report = await MedicalReport.create({
     userId: req.user._id,
@@ -163,7 +173,7 @@ export const uploadReport = asyncHandler(async (req, res) => {
     tags: req.body.tags ? req.body.tags.split(",").map((item) => item.trim()).filter(Boolean) : [],
     severity,
     fileName: req.file.originalname,
-    filePath: req.file.path,
+    storageKey,
     mimeType: req.file.mimetype,
     size: req.file.size,
   });
@@ -240,7 +250,33 @@ export const uploadReport = asyncHandler(async (req, res) => {
 
 export const downloadReport = asyncHandler(async (req, res) => {
   const report = await assertOwnedReport(req, req.params.id);
-  downloadFile(res, report.filePath, report.fileName);
+  await streamStoredAsset(res, {
+    storageKey: report.storageKey,
+    legacyPath: report.filePath,
+    legacyCategory: "patient-reports",
+    fileName: report.fileName || `report-${report._id}`,
+    mimeType: report.mimeType,
+    notFoundMessage: "Report file not found",
+  });
+});
+
+export const getReportSignedUrl = asyncHandler(async (req, res) => {
+  const report = await assertOwnedReport(req, req.params.id);
+  if (!report.storageKey && !report.filePath) throw new AppError("Report file not found", 404);
+  const token = signFileDownloadToken({
+    storageKey: report.storageKey,
+    legacyPath: report.filePath,
+    legacyCategory: "patient-reports",
+    fileName: report.fileName || `report-${report._id}`,
+    mimeType: report.mimeType,
+    actorId: req.user._id,
+    inline: Boolean(req.body?.inline),
+  });
+  res.status(200).json({
+    success: true,
+    data: { url: `/api/files/signed/${token}`, expiresInSeconds: 120 },
+    message: "Signed download URL issued",
+  });
 });
 
 export const updateReport = asyncHandler(async (req, res) => {
@@ -265,6 +301,7 @@ export const updateReport = asyncHandler(async (req, res) => {
 export const deleteReport = asyncHandler(async (req, res) => {
   const report = await assertOwnedReport(req, req.params.id);
   await MedicalReport.deleteOne({ _id: req.params.id, ...ownership(req) });
+  if (report.storageKey) await storageService.delete(report.storageKey).catch(() => {});
   if (report.filePath) fs.unlink(report.filePath, () => {});
   res.status(200).json({ success: true, data: { reportId: req.params.id }, message: "Report deleted successfully" });
 });
@@ -403,9 +440,19 @@ export const createInsurance = asyncHandler(async (req, res) => {
       409
     );
   }
-  // Explicit allowlist: claimStatus / claimHistory / claimAmount are
-  // workflow-controlled and must never be settable through a create payload
-  // (a patient could otherwise forge an "approved" claim).
+  let document;
+  if (req.file) {
+    if (req.file.buffer) assertValidBufferUpload(req.file);
+    else assertValidUploadOrDelete(req.file);
+    const buf = req.file.buffer || (await fs.promises.readFile(req.file.path));
+    const { key: storageKey } = await storageService.upload("insurance-documents", buf, {
+      originalName: req.file.originalname,
+      contentType: req.file.mimetype,
+    });
+    if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
+    document = { fileName: req.file.originalname, storageKey, mimeType: req.file.mimetype, uploadedAt: new Date() };
+  }
+
   const policy = await Insurance.create({
     provider: req.body.provider,
     policyNumber: req.body.policyNumber,
@@ -414,7 +461,7 @@ export const createInsurance = asyncHandler(async (req, res) => {
     coverageAmount: req.body.coverageAmount,
     familyMemberId: req.body.familyMemberId || undefined,
     userId: req.user._id,
-    document: req.file ? { fileName: req.file.originalname, filePath: req.file.path, mimeType: req.file.mimetype, uploadedAt: new Date() } : undefined,
+    document,
   });
   res.status(201).json({ success: true, data: { policy }, message: "Insurance policy saved successfully" });
 });
@@ -426,8 +473,11 @@ const assertOwnedInsurance = async (req, id) => {
 };
 
 export const updateInsurance = asyncHandler(async (req, res) => {
-  await assertOwnedInsurance(req, req.params.id);
-  if (req.file) assertValidUploadOrDelete(req.file);
+  const existingPolicy = await assertOwnedInsurance(req, req.params.id);
+  if (req.file) {
+    if (req.file.buffer) assertValidBufferUpload(req.file);
+    else assertValidUploadOrDelete(req.file);
+  }
   if (req.body.familyMemberId) await assertOwnedFamilyMember(req, req.body.familyMemberId);
   const patch = {};
   ["provider", "policyNumber", "policyHolder", "coverageAmount"].forEach((key) => {
@@ -435,15 +485,60 @@ export const updateInsurance = asyncHandler(async (req, res) => {
   });
   if (req.body.validTill !== undefined) patch.validTill = new Date(req.body.validTill);
   if (req.body.familyMemberId !== undefined) patch.familyMemberId = req.body.familyMemberId || null;
-  if (req.file) patch.document = { fileName: req.file.originalname, filePath: req.file.path, mimeType: req.file.mimetype, uploadedAt: new Date() };
+  if (req.file) {
+    const buf = req.file.buffer || (await fs.promises.readFile(req.file.path));
+    const { key: storageKey } = await storageService.upload("insurance-documents", buf, {
+      originalName: req.file.originalname,
+      contentType: req.file.mimetype,
+    });
+    if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
+    if (existingPolicy.document?.storageKey) await storageService.delete(existingPolicy.document.storageKey).catch(() => {});
+    patch.document = { fileName: req.file.originalname, storageKey, mimeType: req.file.mimetype, uploadedAt: new Date() };
+  }
   const policy = await Insurance.findOneAndUpdate({ _id: req.params.id, ...ownership(req) }, patch, { returnDocument: "after", runValidators: true }).lean();
   res.status(200).json({ success: true, data: { policy }, message: "Insurance policy updated successfully" });
 });
 
 export const deleteInsurance = asyncHandler(async (req, res) => {
-  await assertOwnedInsurance(req, req.params.id);
+  const existing = await assertOwnedInsurance(req, req.params.id);
   await Insurance.deleteOne({ _id: req.params.id, ...ownership(req) });
+  if (existing.document?.storageKey) await storageService.delete(existing.document.storageKey).catch(() => {});
+  if (existing.document?.filePath) fs.unlink(existing.document.filePath, () => {});
   res.status(200).json({ success: true, data: { policyId: req.params.id }, message: "Insurance policy deleted successfully" });
+});
+
+export const downloadInsuranceDocument = asyncHandler(async (req, res) => {
+  const policy = await assertOwnedInsurance(req, req.params.id);
+  const doc = policy.document;
+  if (!doc?.storageKey && !doc?.filePath) throw new AppError("Insurance document not found", 404);
+  await streamStoredAsset(res, {
+    storageKey: doc.storageKey,
+    legacyPath: doc.filePath,
+    legacyCategory: "insurance-documents",
+    fileName: doc.fileName || `insurance-${policy._id}`,
+    mimeType: doc.mimeType,
+    notFoundMessage: "Insurance document not found",
+  });
+});
+
+export const getInsuranceSignedUrl = asyncHandler(async (req, res) => {
+  const policy = await assertOwnedInsurance(req, req.params.id);
+  const doc = policy.document;
+  if (!doc?.storageKey && !doc?.filePath) throw new AppError("Insurance document not found", 404);
+  const token = signFileDownloadToken({
+    storageKey: doc.storageKey,
+    legacyPath: doc.filePath,
+    legacyCategory: "insurance-documents",
+    fileName: doc.fileName || `insurance-${policy._id}`,
+    mimeType: doc.mimeType,
+    actorId: req.user._id,
+    inline: Boolean(req.body?.inline),
+  });
+  res.status(200).json({
+    success: true,
+    data: { url: `/api/files/signed/${token}`, expiresInSeconds: 120 },
+    message: "Signed download URL issued",
+  });
 });
 
 export const submitInsuranceClaim = asyncHandler(async (req, res) => {
